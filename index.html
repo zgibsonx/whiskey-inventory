@@ -67,7 +67,7 @@
     user-select: none;
     -webkit-user-select: none;
     touch-action: manipulation;
-    transition: background-color 220ms ease, color 220ms ease;
+    transition: background-color 260ms cubic-bezier(0.45, 0.05, 0.55, 0.95), color 260ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
 
   button, input {
@@ -90,7 +90,7 @@
     height: 100%;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 200ms ease;
+    transition: opacity 280ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
   .view.active {
     opacity: 1;
@@ -159,7 +159,7 @@
   }
 
   .card-slot.gliding {
-    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    transition: transform 340ms cubic-bezier(0.45, 0.05, 0.55, 0.95), opacity 300ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
   @keyframes cardDealIn {
     0% {
@@ -175,7 +175,7 @@
     }
   }
   .card-slot.deal-in {
-    animation: cardDealIn 360ms cubic-bezier(0.2, 0.9, 0.28, 1.08) both;
+    animation: cardDealIn 460ms cubic-bezier(0.42, 0, 0.24, 1) both;
     animation-delay: var(--deal-delay, 0ms);
   }
   @media (prefers-reduced-motion: reduce) {
@@ -185,7 +185,7 @@
   }
 
   .card-slot.snap-back {
-    transition: transform 180ms cubic-bezier(0.2, 1.18, 0.35, 1), opacity 180ms ease;
+    transition: transform 260ms cubic-bezier(0.45, 0.05, 0.55, 0.95), opacity 240ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
 
   /* Dedicated perspective container (separate from drag transform) */
@@ -208,7 +208,7 @@
     -webkit-transform-origin: 0% 50%;
     will-change: transform;
     transform: translate3d(0, 0, 0) rotateY(0deg);
-    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+    transition: transform 0.62s cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
   .card-flipper.flipped {
     transform: translate3d(100%, 0, 0) rotateY(-180deg);
@@ -483,16 +483,21 @@
   #fly-layer {
     position: fixed;
     inset: 0;
-    z-index: 60;
+    z-index: 90;
     pointer-events: none;
     overflow: hidden;
+    transform: translateZ(0);
+    -webkit-transform: translateZ(0);
   }
 
   .fly-card {
     position: fixed;
     border-radius: 26px;
+    transform-origin: center center;
     will-change: transform, opacity;
     pointer-events: none;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
   }
 
   /* Empty state */
@@ -526,7 +531,7 @@
     color: #fff;
     font-size: 0.88rem;
     font-weight: 600;
-    transition: transform 120ms ease, opacity 120ms ease;
+    transition: transform 200ms cubic-bezier(0.45, 0.05, 0.55, 0.95), opacity 200ms ease-in-out;
   }
   .btn-pill:active {
     transform: scale(0.96);
@@ -549,7 +554,7 @@
     opacity: 0;
     pointer-events: none;
     z-index: 90;
-    transition: opacity 180ms ease, transform 180ms ease;
+    transition: opacity 240ms cubic-bezier(0.45, 0.05, 0.55, 0.95), transform 240ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
     box-shadow: var(--shadow-bar);
     white-space: nowrap;
   }
@@ -593,7 +598,7 @@
     border-radius: 999px;
     background: var(--surface);
     border: 1px solid var(--border);
-    transition: border-color 160ms ease;
+    transition: border-color 220ms ease-in-out;
   }
   .search-pill:focus-within {
     border-color: var(--accent);
@@ -648,14 +653,14 @@
     border: 1px solid var(--border);
     color: var(--text-dim);
     white-space: nowrap;
-    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    transition: background-color 220ms ease-in-out, color 220ms ease-in-out, border-color 220ms ease-in-out;
   }
   .stock-toggle .dot-ind {
     width: 7px;
     height: 7px;
     border-radius: 50%;
     background: var(--text-faint);
-    transition: background-color 160ms ease;
+    transition: background-color 220ms ease-in-out;
   }
   .stock-toggle.on {
     background: var(--accent-soft);
@@ -689,7 +694,7 @@
     color: var(--text-dim);
     background: var(--surface);
     border: 1px solid var(--border);
-    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    transition: background-color 200ms ease-in-out, color 200ms ease-in-out, border-color 200ms ease-in-out;
     white-space: nowrap;
   }
   .cat-chip.active {
@@ -748,7 +753,7 @@
     display: flex;
     flex-direction: column;
     text-align: left;
-    transition: transform 120ms ease, border-color 160ms ease;
+    transition: transform 200ms cubic-bezier(0.45, 0.05, 0.55, 0.95), border-color 220ms ease-in-out;
     aspect-ratio: 3 / 4;
   }
   .grid-card:active {
@@ -851,7 +856,7 @@
     background: var(--surface);
     border: 1px solid var(--border);
     text-align: left;
-    transition: transform 110ms ease, background-color 140ms ease;
+    transition: transform 180ms cubic-bezier(0.45, 0.05, 0.55, 0.95), background-color 200ms ease-in-out;
   }
   .list-row:active {
     transform: scale(0.985);
@@ -972,7 +977,7 @@
     border-radius: 50%;
     background: var(--accent);
     box-shadow: 0 2px 12px rgba(30, 158, 73, 0.45);
-    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, box-shadow 200ms ease;
+    transition: transform 300ms cubic-bezier(0.45, 0.05, 0.55, 0.95), background-color 260ms ease-in-out, box-shadow 260ms ease-in-out;
   }
 
   .toolbar-root.open .dot-core {
@@ -997,8 +1002,8 @@
     opacity: 0;
     pointer-events: none;
     transition:
-      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 180ms ease;
+      transform 320ms cubic-bezier(0.45, 0.05, 0.55, 0.95),
+      opacity 260ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
     backdrop-filter: blur(18px);
     -webkit-backdrop-filter: blur(18px);
   }
@@ -1027,7 +1032,7 @@
     align-items: center;
     justify-content: center;
     color: var(--text-dim);
-    transition: color 140ms ease, background-color 140ms ease, transform 110ms ease;
+    transition: color 200ms ease-in-out, background-color 200ms ease-in-out, transform 180ms cubic-bezier(0.45, 0.05, 0.55, 0.95);
   }
   .icon-btn:active {
     transform: scale(0.9);
@@ -1626,6 +1631,40 @@
   // ==================== STACK RENDERING & PHYSICS ====================
   const stackStage = document.getElementById("stack-stage");
   const flyLayer = document.getElementById("fly-layer");
+
+  // Subtle cross-platform haptic feedback (Android vibrate + iOS Safari 17.4+/18+ switch tactic)
+  let hapticLabel = null;
+  function initHaptics() {
+    if (hapticLabel) return;
+    try {
+      const wrap = document.createElement("div");
+      wrap.setAttribute("aria-hidden", "true");
+      wrap.style.cssText = "position:fixed;left:-9999px;top:-9999px;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none;";
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.id = "hs-haptic-switch";
+      input.setAttribute("switch", "");
+      input.tabIndex = -1;
+      const label = document.createElement("label");
+      label.setAttribute("for", "hs-haptic-switch");
+      wrap.appendChild(input);
+      wrap.appendChild(label);
+      document.body.appendChild(wrap);
+      hapticLabel = label;
+    } catch (err) {}
+  }
+  function triggerHaptic(kind) {
+    try {
+      if (navigator.vibrate) {
+        navigator.vibrate(kind === "flick" ? 12 : kind === "flip" ? 8 : 6);
+        return;
+      }
+    } catch (err) {}
+    try {
+      if (!hapticLabel) initHaptics();
+      if (hapticLabel) hapticLabel.click();
+    } catch (err) {}
+  }
   let activeDrag = null;
 
   function buildFrontInnerHTML(item) {
@@ -1798,49 +1837,53 @@
     const list = getStackFiltered();
     if (!list.length) return;
 
+    triggerHaptic("flick");
+
     // Detach card into independent viewport fly layer so next bottle glides forward immediately
     const rect = slot.getBoundingClientRect();
+    const startRot = Math.max(-18, Math.min(18, dx * 0.045));
     const clone = slot.cloneNode(true);
     clone.className = "fly-card";
     clone.style.left = rect.left + "px";
     clone.style.top = rect.top + "px";
     clone.style.width = rect.width + "px";
     clone.style.height = rect.height + "px";
-    clone.style.transform = `translate3d(0, 0, 0) rotate(${Math.max(-18, Math.min(18, dx * 0.045))}deg)`;
+    clone.style.transform = `translate3d(0px, 0px, 0px) rotate(${startRot}deg) scale(1)`;
     clone.style.opacity = "1";
     clone.style.transition = "none";
     flyLayer.appendChild(clone);
+
+    // Force layout commit so iOS Safari never drops frame-0 of upward/fast flick exits
+    void clone.offsetWidth;
 
     // Advance index immediately with ZERO lockout
     state.stackIndex = (state.stackIndex + 1) % list.length;
     state.topFlipped = false;
 
-    // Calculate offscreen target along exact angle or gravity drop
+    // Calculate natural offscreen target along momentum vector or gravity drop
     let tx, ty, rot;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
     if (isGravityDrop) {
-      tx = vx * 240 + dx * 0.8;
-      ty = vh + rect.height * 0.9;
-      rot = Math.max(-22, Math.min(22, dx * 0.08 + vx * 12));
+      tx = vx * 220 + dx * 0.65;
+      ty = vh + rect.height * 0.95;
+      rot = Math.max(-22, Math.min(22, startRot + dx * 0.04 + vx * 10));
     } else {
       const mag = Math.hypot(vx, vy) || 1;
-      const dist = Math.max(vw, vh) * 1.15;
+      const dist = Math.max(vw, vh) * 1.25;
       tx = (vx / mag) * dist;
       ty = (vy / mag) * dist;
-      rot = Math.max(-28, Math.min(28, (vx / mag) * 20));
+      rot = Math.max(-28, Math.min(28, startRot + (vx / mag) * 14));
     }
 
-    requestAnimationFrame(() => {
-      clone.style.transition = isGravityDrop
-        ? "transform 380ms cubic-bezier(0.32, 0.04, 0.65, 1), opacity 340ms ease"
-        : "transform 320ms cubic-bezier(0.22, 0.85, 0.32, 1), opacity 300ms ease";
-      clone.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg)`;
-      clone.style.opacity = "0.25";
-    });
+    clone.style.transition = isGravityDrop
+      ? "transform 460ms cubic-bezier(0.42, 0, 0.58, 1), opacity 420ms cubic-bezier(0.45, 0.05, 0.55, 0.95)"
+      : "transform 440ms cubic-bezier(0.42, 0, 0.24, 1), opacity 400ms cubic-bezier(0.45, 0.05, 0.55, 0.95)";
+    clone.style.transform = `translate3d(${tx}px, ${ty}px, 0px) rotate(${rot}deg) scale(0.96)`;
+    clone.style.opacity = "0";
     setTimeout(() => {
       if (clone.parentNode) clone.parentNode.removeChild(clone);
-    }, 420);
+    }, 500);
 
     // Promote persistent DOM nodes so the browser genuinely interpolates depth 1 -> 0 and 2 -> 1
     const oldDepth1 = stackStage.querySelector('.card-slot[data-depth="1"]');
@@ -1919,21 +1962,21 @@
     oldDepth1.style.transform = "";
     oldDepth1.style.opacity = "";
     attachCardInteractions(oldDepth1);
-    scheduleGlideCleanup(oldDepth1, 290);
+    scheduleGlideCleanup(oldDepth1, 370);
 
     if (oldDepth2) {
       oldDepth2.dataset.depth = "1";
       oldDepth2.dataset.side = newDepth1Side;
       oldDepth2.style.transform = "";
       oldDepth2.style.opacity = "";
-      scheduleGlideCleanup(oldDepth2, 290);
+      scheduleGlideCleanup(oldDepth2, 370);
     }
 
     if (enterSlot) {
       enterSlot.classList.add("gliding");
       enterSlot.style.transform = "";
       enterSlot.style.opacity = "";
-      scheduleGlideCleanup(enterSlot, 290);
+      scheduleGlideCleanup(enterSlot, 370);
     }
   }
 
@@ -1990,7 +2033,7 @@
       }
     };
     flipper.addEventListener("transitionend", onEnd);
-    setTimeout(finishSwap, 650);
+    setTimeout(finishSwap, 680);
   }
 
   function attachCardInteractions(slot) {
@@ -2026,8 +2069,10 @@
       const dt = Math.max(8, now - activeDrag.lastTime);
       const dx = e.clientX - activeDrag.startX;
       const dy = e.clientY - activeDrag.startY;
-      activeDrag.vx = (e.clientX - activeDrag.lastX) / dt;
-      activeDrag.vy = (e.clientY - activeDrag.lastY) / dt;
+      const instVx = (e.clientX - activeDrag.lastX) / dt;
+      const instVy = (e.clientY - activeDrag.lastY) / dt;
+      activeDrag.vx = activeDrag.vx * 0.45 + instVx * 0.55;
+      activeDrag.vy = activeDrag.vy * 0.45 + instVy * 0.55;
       activeDrag.lastX = e.clientX;
       activeDrag.lastY = e.clientY;
       activeDrag.lastTime = now;
@@ -2050,6 +2095,7 @@
 
       // Tap -> same-direction spine-flip
       if (dist < 10 && elapsed < 320) {
+        triggerHaptic("flip");
         slot.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
         flipTopCard();
         return;
@@ -2062,18 +2108,20 @@
         return;
       }
 
-      // Free 360° flick in any direction
-      if (speed > 0.34 || dist > 92) {
-        const vx = speed > 0.2 ? d.vx : d.dx / 200;
-        const vy = speed > 0.2 ? d.vy : d.dy / 200;
+      // Free 360° flick in any direction (blend overall drag vector if final frame stalled or jittered)
+      if (speed > 0.32 || dist > 84) {
+        const dot = d.vx * d.dx + d.vy * d.dy;
+        const useSmoothed = speed > 0.24 && (dist < 24 || dot > 0);
+        const vx = useSmoothed ? d.vx : d.dx / Math.max(120, elapsed);
+        const vy = useSmoothed ? d.vy : d.dy / Math.max(120, elapsed);
         advanceStackWithFly(slot, vx, vy, false, d.dx, d.dy);
         return;
       }
 
-      // Gentle release snaps back cleanly (~180ms)
+      // Gentle release eases back smoothly (~260ms)
       slot.classList.add("snap-back");
       slot.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
-      setTimeout(() => slot.classList.remove("snap-back"), 190);
+      setTimeout(() => slot.classList.remove("snap-back"), 280);
     }
 
     slot.addEventListener("pointerup", onEnd);
@@ -2258,6 +2306,7 @@
 
   toolbar.addEventListener("pointerdown", () => cancelToolbarIntro());
   dotToggle.addEventListener("click", () => {
+    triggerHaptic("tap");
     cancelToolbarIntro();
     setToolbarOpen(!state.toolbarOpen);
   });
@@ -2370,7 +2419,7 @@
       stackStage.querySelectorAll(".card-slot.deal-in").forEach(el => {
         el.classList.remove("deal-in");
       });
-    }, 620));
+    }, 700));
 
     stackIntroTimers.push(setTimeout(() => {
       if (seq !== introSeq || state.mode !== "stack" || state.topFlipped || activeDrag || flipBusy) return;
@@ -2389,7 +2438,7 @@
           });
         }, 500));
       });
-    }, 700));
+    }, 760));
   }
 })();
 </script>
