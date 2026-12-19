@@ -1,0 +1,2062 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hops & Scotch">
+<meta name="theme-color" id="theme-color-meta" content="#1e9e49">
+<title>Hops &amp; Scotch Spirits Stack</title>
+<style>
+  :root {
+    --accent: #1e9e49;
+    --accent-soft: rgba(30, 158, 73, 0.16);
+    --bg: #0b0d0c;
+    --surface: #151816;
+    --surface-2: #1c201d;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.14);
+    --text: #f3f5f3;
+    --text-dim: #9aa39d;
+    --text-faint: #68706b;
+    --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.62), 0 4px 16px rgba(0, 0, 0, 0.4);
+    --shadow-bar: 0 8px 28px rgba(0, 0, 0, 0.55);
+    --sold-bg: rgba(220, 68, 55, 0.18);
+    --sold-fg: #ff8a80;
+    --overlay-grad: linear-gradient(180deg, rgba(11,13,12,0) 42%, rgba(11,13,12,0.58) 72%, rgba(11,13,12,0.92) 100%);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  [data-theme="light"] {
+    --accent: #1b8f42;
+    --accent-soft: rgba(27, 143, 66, 0.13);
+    --bg: #f4f6f4;
+    --surface: #ffffff;
+    --surface-2: #ebefec;
+    --border: rgba(15, 23, 18, 0.08);
+    --border-strong: rgba(15, 23, 18, 0.15);
+    --text: #121714;
+    --text-dim: #546058;
+    --text-faint: #849087;
+    --shadow-card: 0 20px 48px rgba(15, 23, 18, 0.16), 0 4px 14px rgba(15, 23, 18, 0.08);
+    --shadow-bar: 0 8px 24px rgba(15, 23, 18, 0.14);
+    --sold-bg: rgba(205, 52, 42, 0.12);
+    --sold-fg: #b92b22;
+    --overlay-grad: linear-gradient(180deg, rgba(255,255,255,0) 42%, rgba(255,255,255,0.68) 72%, rgba(255,255,255,0.95) 100%);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+    transition: background-color 220ms ease, color 220ms ease;
+  }
+
+  button, input {
+    font-family: inherit;
+    color: inherit;
+    border: none;
+    background: none;
+    outline: none;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  /* Views */
+  .view {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms ease;
+  }
+  .view.active {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  /* ==================== STACK VIEW ==================== */
+  #stack-view {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding:
+      calc(env(safe-area-inset-top, 0px) + 20px)
+      20px
+      calc(env(safe-area-inset-bottom, 0px) + 84px);
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  .stack-stage {
+    position: relative;
+    width: min(86vw, 372px);
+    height: min(74dvh, 560px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 104px);
+  }
+
+  /* Drag & stack-position wrapper — strictly SEPARATE from perspective & 3D flipper */
+  .card-slot {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    will-change: transform, opacity;
+    transform-origin: center center;
+  }
+
+  .card-slot[data-depth="0"] {
+    z-index: 30;
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    cursor: grab;
+  }
+  .card-slot[data-depth="0"]:active {
+    cursor: grabbing;
+  }
+  .card-slot[data-depth="1"] {
+    z-index: 20;
+    transform: translate3d(0, 12px, 0) scale(0.955);
+    opacity: 0.78;
+    pointer-events: none;
+  }
+  .card-slot[data-depth="2"] {
+    z-index: 10;
+    transform: translate3d(0, 22px, 0) scale(0.91);
+    opacity: 0.45;
+    pointer-events: none;
+  }
+
+  .card-slot.gliding {
+    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+  }
+  .card-slot.snap-back {
+    transition: transform 180ms cubic-bezier(0.2, 1.18, 0.35, 1), opacity 180ms ease;
+  }
+
+  /* Dedicated perspective container (separate from drag transform) */
+  .flip-stage {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    perspective: 1400px;
+    -webkit-perspective: 1400px;
+  }
+
+  /* 3D Flipper: NO overflow:hidden, NO flat opacity < 1, left-edge hinge at 0% 50% */
+  .card-flipper {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    transform-style: preserve-3d;
+    -webkit-transform-style: preserve-3d;
+    transform-origin: 0% 50%;
+    -webkit-transform-origin: 0% 50%;
+    will-change: transform;
+    transform: translate3d(0, 0, 0) rotateY(0deg);
+    transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .card-flipper.flipped {
+    transform: translate3d(100%, 0, 0) rotateY(-180deg);
+  }
+  .card-flipper.no-transition {
+    transition: none !important;
+  }
+
+  /* Individual faces carry backface-visibility, overflow:hidden, border-radius & shadow */
+  .card-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 26px;
+    overflow: hidden;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow: var(--shadow-card);
+  }
+
+  .card-face-a {
+    transform: rotateY(0deg) translateZ(0.5px);
+    -webkit-transform: rotateY(0deg) translateZ(0.5px);
+  }
+  .card-face-b {
+    transform: rotateY(180deg) translateZ(0.5px);
+    -webkit-transform: rotateY(180deg) translateZ(0.5px);
+  }
+
+  /* Front face content */
+  .face-front-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 26px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+
+  .card-visual {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px 24px 118px;
+    overflow: hidden;
+  }
+
+  .card-visual-bg {
+    position: absolute;
+    inset: 0;
+    opacity: 0.92;
+  }
+
+  .card-photo-frame {
+    position: absolute;
+    top: 22px;
+    left: 24px;
+    right: 24px;
+    bottom: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 18px;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+    padding: 12px;
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    pointer-events: none;
+  }
+  [data-theme="light"] .card-photo-frame {
+    background: #ffffff;
+    box-shadow: 0 10px 26px rgba(15, 23, 18, 0.12);
+    border: 1px solid rgba(15, 23, 18, 0.06);
+  }
+  .card-visual.has-photo .card-photo-frame {
+    opacity: 1;
+  }
+  .card-photo {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+    opacity: 0;
+    transition: opacity 220ms ease;
+    pointer-events: none;
+    border-radius: 8px;
+  }
+  .card-photo.loaded {
+    opacity: 1;
+  }
+
+  .bottle-svg-wrap {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    max-width: 196px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 220ms ease;
+  }
+  .card-visual.has-photo .bottle-svg-wrap {
+    opacity: 0;
+  }
+  .bottle-svg-wrap svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.32));
+  }
+
+  .card-front-scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-grad);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .card-front-meta {
+    position: relative;
+    z-index: 4;
+    padding: 22px 22px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .card-front-name {
+    font-size: clamp(1.22rem, 4.9vw, 1.48rem);
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    line-height: 1.16;
+    color: var(--text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .card-front-sub {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .card-price {
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .card-stock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  [data-theme="light"] .card-stock-pill {
+    background: rgba(15, 23, 18, 0.08);
+  }
+  .card-stock-pill.sold {
+    background: var(--sold-bg);
+    color: var(--sold-fg);
+  }
+
+  /* Back face: pure flat solid category-tinted surface with ONLY flavor profile text */
+  .face-back-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 26px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 44px 32px;
+    text-align: center;
+  }
+
+  .back-tasting-note {
+    font-size: clamp(1.16rem, 4.6vw, 1.38rem);
+    font-weight: 500;
+    line-height: 1.56;
+    letter-spacing: -0.012em;
+    color: rgba(255, 255, 255, 0.96);
+    max-width: 19ch;
+  }
+
+  /* Independent non-interactive flying card layer */
+  #fly-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .fly-card {
+    position: fixed;
+    border-radius: 26px;
+    will-change: transform, opacity;
+    pointer-events: none;
+  }
+
+  /* Empty state */
+  .stack-empty {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    text-align: center;
+    padding: 32px;
+    border-radius: 26px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .stack-empty h2 {
+    font-size: 1.25rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .stack-empty p {
+    font-size: 0.9rem;
+    color: var(--text-dim);
+  }
+  .btn-pill {
+    padding: 10px 20px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.88rem;
+    font-weight: 600;
+    transition: transform 120ms ease, opacity 120ms ease;
+  }
+  .btn-pill:active {
+    transform: scale(0.96);
+    opacity: 0.9;
+  }
+
+  /* Subtle toast */
+  #toast {
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 18px);
+    left: 50%;
+    transform: translateX(-50%) translateY(-16px);
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border-strong);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 90;
+    transition: opacity 180ms ease, transform 180ms ease;
+    box-shadow: var(--shadow-bar);
+    white-space: nowrap;
+  }
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ==================== BROWSE (GRID / LIST) VIEW ==================== */
+  #browse-view {
+    display: flex;
+    flex-direction: column;
+    padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
+    background: var(--bg);
+  }
+
+  .filter-shell {
+    flex-shrink: 0;
+    padding: 0 16px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-width: 980px;
+    width: 100%;
+    margin: 0 auto;
+  }
+
+  .search-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .search-pill {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: border-color 160ms ease;
+  }
+  .search-pill:focus-within {
+    border-color: var(--accent);
+  }
+  .search-pill svg {
+    width: 17px;
+    height: 17px;
+    color: var(--text-faint);
+    flex-shrink: 0;
+  }
+  .search-pill input {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+    font-size: 0.94rem;
+    color: var(--text);
+    background: transparent;
+  }
+  .search-pill input::placeholder {
+    color: var(--text-faint);
+  }
+  .search-clear {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-2);
+    color: var(--text-dim);
+  }
+  .search-clear.show {
+    display: flex;
+  }
+  .search-clear svg {
+    width: 14px;
+    height: 14px;
+    color: inherit;
+  }
+
+  .stock-toggle {
+    flex-shrink: 0;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    white-space: nowrap;
+    transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+  }
+  .stock-toggle .dot-ind {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-faint);
+    transition: background-color 160ms ease;
+  }
+  .stock-toggle.on {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .stock-toggle.on .dot-ind {
+    background: var(--accent);
+  }
+
+  .chip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    padding-bottom: 2px;
+  }
+  .chip-row::-webkit-scrollbar {
+    display: none;
+  }
+
+  .cat-chip {
+    flex-shrink: 0;
+    height: 32px;
+    padding: 0 13px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-dim);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease;
+    white-space: nowrap;
+  }
+  .cat-chip.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .results-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--text-faint);
+    padding: 0 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .browse-scroll {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px 16px calc(env(safe-area-inset-bottom, 0px) + 96px);
+  }
+
+  .browse-inner {
+    max-width: 980px;
+    margin: 0 auto;
+  }
+
+  /* Grid layout */
+  .grid-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  @media (min-width: 600px) {
+    .grid-container {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+  }
+  @media (min-width: 860px) {
+    .grid-container {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+
+  .grid-card {
+    position: relative;
+    border-radius: 18px;
+    overflow: hidden;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    text-align: left;
+    transition: transform 120ms ease, border-color 160ms ease;
+    aspect-ratio: 3 / 4;
+  }
+  .grid-card:active {
+    transform: scale(0.97);
+  }
+  .grid-card:hover {
+    border-color: var(--border-strong);
+  }
+  .grid-card-visual {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px 14px 6px;
+    overflow: hidden;
+  }
+  .grid-card-visual .thumb-photo-box {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    height: 100%;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.94);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+  }
+  .grid-card-visual .thumb-photo-box img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .grid-card-visual svg {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    width: auto;
+    max-width: 82%;
+  }
+  .grid-card-body {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: var(--surface);
+    position: relative;
+    z-index: 3;
+  }
+  .grid-card-name {
+    font-size: 0.84rem;
+    font-weight: 650;
+    line-height: 1.22;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    min-height: 2.05em;
+  }
+  .grid-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .grid-price {
+    color: var(--accent);
+    font-weight: 700;
+  }
+  .grid-rem {
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+  .grid-rem.sold {
+    color: var(--sold-fg);
+  }
+
+  /* List layout */
+  .list-container {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .list-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 12px;
+    border-radius: 15px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    text-align: left;
+    transition: transform 110ms ease, background-color 140ms ease;
+  }
+  .list-row:active {
+    transform: scale(0.985);
+    background: var(--surface-2);
+  }
+  .list-thumb {
+    width: 40px;
+    height: 52px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    padding: 4px;
+  }
+  .list-thumb.has-real-photo {
+    background: #ffffff !important;
+    padding: 3px;
+  }
+  .list-thumb img {
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+  }
+  .list-thumb svg {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    width: auto;
+  }
+  .list-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .list-name {
+    font-size: 0.91rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .list-cat {
+    font-size: 0.74rem;
+    color: var(--text-faint);
+    font-weight: 500;
+  }
+  .list-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .list-price {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .list-badge {
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.7rem;
+    font-weight: 600;
+    background: var(--surface-2);
+    color: var(--text-dim);
+  }
+  .list-badge.sold {
+    background: var(--sold-bg);
+    color: var(--sold-fg);
+  }
+
+  .browse-empty {
+    text-align: center;
+    padding: 56px 24px;
+    color: var(--text-dim);
+    font-size: 0.92rem;
+  }
+
+  /* ==================== BOTTOM CENTER-DOT TOOLBAR ==================== */
+  .toolbar-root {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+    height: 52px;
+    z-index: 80;
+    pointer-events: none;
+  }
+
+  .dot-btn {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    z-index: 3;
+  }
+
+  .dot-core {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 2px 12px rgba(30, 158, 73, 0.45);
+    transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease, box-shadow 200ms ease;
+  }
+
+  .toolbar-root.open .dot-core {
+    transform: scale(0.86);
+    background: transparent;
+    border: 2.5px solid var(--accent);
+    box-shadow: none;
+  }
+
+  .wing {
+    position: absolute;
+    top: 50%;
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 48px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-bar);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 180ms ease;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+  }
+
+  .wing-left {
+    left: 20px;
+    transform: translate(32vw, -50%) scale(0.72);
+  }
+
+  .wing-right {
+    right: 20px;
+    transform: translate(-32vw, -50%) scale(0.72);
+  }
+
+  .toolbar-root.open .wing {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%) scale(1);
+  }
+
+  .icon-btn {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--text-dim);
+    transition: color 140ms ease, background-color 140ms ease, transform 110ms ease;
+  }
+  .icon-btn:active {
+    transform: scale(0.9);
+  }
+  .icon-btn.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .icon-btn svg {
+    width: 22px;
+    height: 22px;
+    stroke-width: 1.9;
+  }
+</style>
+</head>
+<body>
+
+  <!-- STACK VIEW -->
+  <section id="stack-view" class="view active" aria-label="Spirits Stack">
+    <div id="stack-stage" class="stack-stage"></div>
+  </section>
+
+  <!-- BROWSE VIEW (GRID & LIST) -->
+  <section id="browse-view" class="view" aria-label="Browse Spirits">
+    <div class="filter-shell">
+      <div class="search-row">
+        <div class="search-pill">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          <input id="search-input" type="search" placeholder="Search 291 bottles..." autocomplete="off" spellcheck="false" enterkeyhint="search">
+          <button id="search-clear" class="search-clear" aria-label="Clear search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <button id="stock-toggle" class="stock-toggle on" aria-pressed="true">
+          <span class="dot-ind"></span>
+          <span>In Stock</span>
+        </button>
+      </div>
+      <div id="chip-row" class="chip-row" role="tablist" aria-label="Categories"></div>
+      <div class="results-meta">
+        <span id="results-count">240 in stock</span>
+        <span id="results-hint">Tap to open in Stack</span>
+      </div>
+    </div>
+    <div id="browse-scroll" class="browse-scroll">
+      <div id="browse-inner" class="browse-inner"></div>
+    </div>
+  </section>
+
+  <!-- FLY LAYER FOR RAPID-FIRE DETACHED CARDS -->
+  <div id="fly-layer" aria-hidden="true"></div>
+
+  <!-- TOAST -->
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- BOTTOM COLLAPSIBLE CENTER-DOT TOOLBAR -->
+  <nav id="toolbar" class="toolbar-root" aria-label="Navigation">
+    <div class="wing wing-left">
+      <button class="icon-btn active" id="btn-mode-stack" aria-label="Stack view" title="Stack">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="6" y="4" width="12" height="16" rx="2.5"/>
+          <path d="M4 7v10"/>
+          <path d="M20 7v10"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-mode-grid" aria-label="Grid view" title="Grid">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/>
+          <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/>
+          <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/>
+          <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-mode-list" aria-label="List view" title="List">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8.5" y1="6.5" x2="20" y2="6.5"/>
+          <line x1="8.5" y1="12" x2="20" y2="12"/>
+          <line x1="8.5" y1="17.5" x2="20" y2="17.5"/>
+          <circle cx="4.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="4.5" cy="12" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="4.5" cy="17.5" r="1.2" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
+    </div>
+
+    <button id="dot-toggle" class="dot-btn" aria-label="Toggle controls" aria-expanded="false">
+      <span class="dot-core"></span>
+    </button>
+
+    <div class="wing wing-right">
+      <button class="icon-btn" id="btn-search" aria-label="Search spirits" title="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="11" r="6.8"/>
+          <line x1="19.5" y1="19.5" x2="15.9" y2="15.9"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" aria-label="Toggle theme" title="Theme">
+        <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4.2"/>
+          <line x1="12" y1="2.5" x2="12" y2="5"/>
+          <line x1="12" y1="19" x2="12" y2="21.5"/>
+          <line x1="4.9" y1="4.9" x2="6.7" y2="6.7"/>
+          <line x1="17.3" y1="17.3" x2="19.1" y2="19.1"/>
+          <line x1="2.5" y1="12" x2="5" y2="12"/>
+          <line x1="19" y1="12" x2="21.5" y2="12"/>
+          <line x1="4.9" y1="19.1" x2="6.7" y2="17.3"/>
+          <line x1="17.3" y1="6.7" x2="19.1" y2="4.9"/>
+        </svg>
+        <svg id="icon-moon" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5a7.2 7.2 0 1 0 10.8 10.8z"/>
+        </svg>
+      </button>
+    </div>
+  </nav>
+
+<script>
+(function() {
+  "use strict";
+
+  // Compact verified dataset from Spirits List FinalV3.pdf:
+  // [id, category, name, qty, price, remaining]
+  const RAW_SPIRITS = [[1,"Whiskey","10th St California",1,30,0],[2,"Whiskey","1792 12YR",5,55,3],[3,"Whiskey","1792 Bottled and Bond",1,40,1],[4,"Whiskey","1792 Full Proof",3,35,0],[5,"Whiskey","1792 Small Batch",2,25,2],[6,"Whiskey","1792 Sweet Wheat",2,35,0],[7,"Whiskey","Alberta Cask Strength Rye",1,45,0],[8,"Whiskey","Amador Hop Flavored",1,65,1],[9,"Whiskey","Angel's Envy",1,30,0],[10,"Whiskey","Bakers Bourbon 7 Year",5,30,2],[11,"Whiskey","Bardstown Chateau de Laubade Batch 2",1,150,1],[12,"Whiskey","Barrell Bourbon Gold Label",1,320,1],[13,"Whiskey","Barrell Gray Label Dovetail",1,170,1],[14,"Whiskey","Barrell Grey Label Bourbon",1,140,1],[15,"Whiskey","Barrell Grey Label Seagrass",1,170,0],[16,"Whiskey","Barrell Infinite Barrel Project",1,75,1],[17,"Whiskey","Barrell Single Barrel Z2F0",1,75,1],[18,"Whiskey","Basil Hayden",1,25,1],[19,"Whiskey","Basil Hayden Dark Rye",15,30,15],[20,"Whiskey","Basil Hayden Golden Rye",1,38,1],[21,"Whiskey","Basil Hayden Red Wine",1,38,1],[22,"Whiskey","Basil Hayden Rye 10YR",6,50,6],[23,"Whiskey","Basil Hayden Rye 2 x 2",1,250,1],[24,"Whiskey","Basil Hayden Toasted",8,38,8],[25,"Whiskey","Bernheim Wheat Whiskey",4,30,4],[26,"Whiskey","Bib & Tucker 6 YR Double Char Bourbon",1,35,1],[27,"Whiskey","Blackened Bourbon",3,30,3],[28,"Whiskey","Blackened Rye",2,30,2],[29,"Whiskey","Blade & Bow",4,35,4],[30,"Whiskey","Blantons",5,70,1],[31,"Whiskey","Bond & Lillard Batch 2",4,45,4],[32,"Whiskey","Booker's Bardstown Batch",1,200,1],[33,"Whiskey","Booker's Beam House",1,150,1],[34,"Whiskey","Booker's Springfield Batch",1,150,1],[35,"Whiskey","Breaker Bourbon",3,30,3],[36,"Whiskey","Breckenridge High Proof",1,50,1],[37,"Whiskey","Buffalo Trace",22,15,13],[38,"Whiskey","Buffalo Trace Kosher Straight Rye",1,45,1],[39,"Whiskey","Bulleit 10 Year",10,30,10],[40,"Whiskey","Bulleit Bourbon",4,15,4],[41,"Whiskey","Bulleit Rye",8,18,8],[42,"Whiskey","Crown Royal",9,15,9],[43,"Whiskey","Copper & Kings",6,30,6],[44,"Whiskey","David Nicholson 1843",1,30,1],[45,"Whiskey","E.H. Taylor Single Barrel",8,90,5],[46,"Whiskey","E.H. Taylor Small Batch",35,40,27],[47,"Whiskey","Eagle Rare",9,35,1],[48,"Whiskey","Elijah Craig 18yr",1,135,0],[49,"Whiskey","Elijah Craig Barrel Proof",1,65,0],[50,"Whiskey","Elijah Craig Straight Rye",2,20,2],[51,"Whiskey","Elijah Craig Toasted Barrel",3,30,2],[52,"Whiskey","Evan Williams - Single Barrel",1,25,1],[53,"Whiskey","Ezra Brooks",1,10,1],[54,"Whiskey","Four Roses Bourbon",2,15,2],[55,"Whiskey","Four Roses Small Batch",1,25,0],[56,"Whiskey","Gambit No. 6",2,50,2],[57,"Whiskey","Gentleman's Cut",1,40,1],[58,"Whiskey","Hancock's Reserve",4,80,4],[59,"Whiskey","Henry McKenna 10YR Bottled In Bond",10,50,8],[60,"Whiskey","High West A Midwinter Nights Dram",5,120,0],[61,"Whiskey","High West American Prairie (old bourbon label)",6,25,6],[62,"Whiskey","High West Bourbon",2,25,2],[63,"Whiskey","High West Double Rye",4,25,3],[64,"Whiskey","High West High Country - Limited",5,70,5],[65,"Whiskey","High West Rendezvous Rye - 375",6,15,4],[66,"Whiskey","High West Rendezvous Rye - 750",17,55,17],[67,"Whiskey","Hirsch Horizon",1,25,1],[68,"Whiskey","Home Base Batch 12",1,35,0],[69,"Whiskey","1792 Single Barrel Pick",14,35,14],[70,"Whiskey","Blanton's Single Barrel Pick",4,95,0],[71,"Whiskey","Buffalo Trace #1 Single Barrel Pick",6,35,6],[72,"Whiskey","Buffalo Trace #2 Single Barrel Pick",25,35,25],[73,"Whiskey","Buffalo Trace #3 Single Barrel Pick",6,35,6],[74,"Whiskey","Eagle Rare #1 Single Barrel Pick",6,60,5],[75,"Whiskey","Eagle Rare #2 Single Barrel Pick",4,60,3],[76,"Whiskey","Elijah Craig Single Barrel Pick",6,40,6],[77,"Whiskey","High West Cab Sav Aged Single Barrel Pick",11,50,11],[78,"Whiskey","Knob Creek Rye #1 Single Barrel Pick",2,50,1],[79,"Whiskey","Knob Creek Rye #2 Single Barrel Pick",36,50,35],[80,"Whiskey","Maker's Private Select #1 Single Barrel Pick",3,55,1],[81,"Whiskey","Maker's Private Select #2",4,55,3],[82,"Whiskey","Old Forester Single Barrel Pick",13,50,11],[83,"Whiskey","Savage & Cooke Burning Chair Single Barrel Pick",5,35,5],[84,"Whiskey","Savage & Cooke Second Glance Single Barrel Pick",41,25,41],[85,"Whiskey","Sazerac Rye Single Barrel Pick",16,30,16],[86,"Whiskey","Weller Antique 107 Single Barrel Pick",1,90,0],[87,"Whiskey","Weller Full Proof Single Barrel Pick",5,125,0],[88,"Whiskey","Woodford Reserve Single Barrel Pick",28,50,28],[89,"Whiskey","Jack Daniel's Bonded",2,25,2],[90,"Whiskey","Jack Daniels Bonded Rye",1,25,1],[91,"Whiskey","Jack Daniel's Sinatra",1,120,1],[92,"Whiskey","Jacob's Pardon 8 YR Small Batch Recipe #1",1,150,1],[93,"Whiskey","James E Pepper",1,25,1],[94,"Whiskey","Jim Beam",1,10,1],[95,"Whiskey","Jim Beam Black",1,20,1],[96,"Whiskey","Jim Beam Black 7 YR",1,20,1],[97,"Whiskey","Joseph E Magnus",1,75,1],[98,"Whiskey","Kentucky Owl Rye 11YR",1,200,1],[99,"Whiskey","Kentucky Owl St. Patrick's Day",1,130,1],[100,"Whiskey","Kentucky Owl Takumi",2,85,2],[101,"Whiskey","Knob Creek 15YR",1,130,1],[102,"Whiskey","KNOB CREEK 9 YR BOURBON",4,30,4],[103,"Whiskey","Knob Creek Rye 100 Proof",3,30,2],[104,"Whiskey","Knob Creek Rye 7 Year",2,28,2],[105,"Whiskey","Koval",1,40,1],[106,"Whiskey","Larceny",1,19,1],[107,"Whiskey","Legent",3,32,3],[108,"Whiskey","Maker's Cask Strength 46",3,50,2],[109,"Whiskey","Maker's Mark",1,15,1],[110,"Whiskey","Maker's Mark 101",4,30,3],[111,"Whiskey","Maker's Mark FAE-01",1,200,1],[112,"Whiskey","Maker's Mark RC6",6,200,6],[113,"Whiskey","Maker's Mark SE4xPR5",2,200,2],[114,"Whiskey","Michter's American",5,34,5],[115,"Whiskey","Michter's Single Barrel Rye",3,34,1],[116,"Whiskey","Michter's Sour Mash",2,34,2],[117,"Whiskey","Noah's Mills",1,55,0],[118,"Whiskey","Old Carter Bourbon Batch #12",1,265,1],[119,"Whiskey","Old Charter French Oak",1,70,0],[120,"Whiskey","Old Ezra 7 YR",2,40,2],[121,"Whiskey","Old Forester",1,15,1],[122,"Whiskey","Old Forester 1897",1,45,1],[123,"Whiskey","Old Forester 1910",1,50,0],[124,"Whiskey","Old Forester 1924",2,110,1],[125,"Whiskey","Old Grandad",1,15,0],[126,"Whiskey","Old Tub",1,20,0],[127,"Whiskey","Oola Waitsburg Whiskey Bourbon",1,35,1],[128,"Whiskey","Penelope Barrel Strength",1,40,1],[129,"Whiskey","Penelope Bourbon Four Grain",1,20,1],[130,"Whiskey","Penelope Toasted Rye",1,45,1],[131,"Whiskey","Pinhook Bourbon War 2019",1,40,1],[132,"Whiskey","Rebel Yell Bourbon",1,15,1],[133,"Whiskey","Redemption Bourbon",2,20,2],[134,"Whiskey","Redemption Rye",1,20,1],[135,"Whiskey","Remus 6 Year Rye",1,35,1],[136,"Whiskey","Rittenhouse Rye",19,20,18],[137,"Whiskey","Rowan's Creek",3,40,2],[138,"Whiskey","Russell's Reserve Bourbon Single Barrel",1,55,0],[139,"Whiskey","Russell's Reserve Rye 6YR",4,40,4],[140,"Whiskey","Russell's Reserve Rye Single Barrel",1,55,0],[141,"Whiskey","Sagamore Calvados Finished Rye",2,250,2],[142,"Whiskey","Savage & Cooke Digits Signed by Scottie Pippen",21,50,21],[143,"Whiskey","Savage & Cooke Guero - 17YR",1,150,1],[144,"Whiskey","Savage & Cooke Guero - 7YR",1,70,1],[145,"Whiskey","Savage & Cooke Guero Rye 6YR",1,70,1],[146,"Whiskey","Savage & Cooke Lip Service",5,25,5],[147,"Whiskey","Savage & Cooke Second Glance",1,25,1],[148,"Whiskey","Sazerac Rye 6YR 90 Proof",3,20,2],[149,"Whiskey","St. George Baller",1,40,1],[150,"Whiskey","St. George Single Malt Whiskey",1,70,1],[151,"Whiskey","Templeton Rye 4YR",1,25,1],[152,"Whiskey","Templeton Rye Barrel Strength",2,40,1],[153,"Whiskey","Thomas H Handy Sazerac - 129.5 - 2021",1,425,1],[154,"Whiskey","Thomas H Handy Sazerac - 130.9 - 2022",1,425,1],[155,"Whiskey","Tin Cup",1,20,1],[156,"Whiskey","Trails End",1,35,1],[157,"Whiskey","Uncle Nearest Whiskey",1,35,0],[158,"Whiskey","W.L. Weller Single Reserve 1 L",19,65,13],[159,"Whiskey","W.L. Weller Single Reserve 750",8,60,8],[160,"Whiskey","Westland Garryana 5th Edition",1,165,1],[161,"Whiskey","Westward American Single Malt",5,50,5],[162,"Whiskey","WhistlePig 10YR",1,55,1],[163,"Whiskey","WhistlePig Farmstock Crop #2",1,75,0],[164,"Whiskey","WhistlePig Farmstock Crop #4 (Homestock)",1,65,0],[165,"Whiskey","WhistlePig Piggy Back Bourbon",3,25,3],[166,"Whiskey","Wild Turkey 101 Bourbon",1,18,1],[167,"Whiskey","Wild Turkey Rare Breed Rye",1,45,1],[168,"Whiskey","Wild Turkey Rye 101",2,20,2],[169,"Whiskey","Wilderness Bourbon",1,40,1],[170,"Whiskey","Willett Rye 4YR Cask Strength Rye",1,60,0],[171,"Whiskey","Wyoming Small Batch",7,25,7],[172,"Whiskey","Yellowstone Bourbon 93",2,20,2],[173,"Whiskey","Yellowstone Rum Cask",1,40,1],[174,"Scotch","Ardbeg Ardcore",1,95,0],[175,"Scotch","Ardbeg Corryvrecken",1,95,0],[176,"Scotch","Ardbeg Wee Beastie",1,45,0],[177,"Scotch","Ardnamurchan American Oak",1,85,0],[178,"Scotch","BenRiach 10YR",3,40,3],[179,"Scotch","Bladnoch Samsara",1,55,1],[180,"Scotch","Bruichladdich Octomore 15.2",1,200,1],[181,"Scotch","Bunnahabhain Stiuireadair",2,35,2],[182,"Scotch","Chivas Regal 25YR",1,290,1],[183,"Scotch","Compass Box Vellichor",1,400,1],[184,"Scotch","Craigellachie 13YR",1,58,1],[185,"Scotch","Dalmore 14 YR",2,85,2],[186,"Scotch","Dalmore Portwood",1,80,0],[187,"Scotch","Deanston Virgin Oak",2,40,2],[188,"Scotch","Glenfarclas Cask Strength 105",1,80,1],[189,"Scotch","GlenGrant 15YR",1,80,1],[190,"Scotch","Glenlivet Founder Reserve",6,20,6],[191,"Scotch","Glenlivet Nadurra",3,65,3],[192,"Scotch","Highland Park 12YR",7,50,7],[193,"Scotch","Highland Park 15YR",1,95,1],[194,"Scotch","Highland Park 18YR",1,130,0],[195,"Scotch","Highland Park 21YR",1,300,1],[196,"Scotch","Highland Park Twisted Tattoo",1,85,1],[197,"Scotch","Highland Park Valkyrie",1,75,1],[198,"Scotch","Laphroaig Single Barrel Pick",4,195,2],[199,"Scotch","Johnnie Walker Gold",1,50,1],[200,"Scotch","Johnnie Walker Green",2,50,2],[201,"Scotch","Johnnie Walker Red",1,20,1],[202,"Scotch","Laphroaig Select",2,35,0],[203,"Scotch","Macallan 12 sherry cask",5,75,2],[204,"Scotch","Macallan Classic Cut 2019",1,340,1],[205,"Scotch","Macallan Harmony Amber Meadow",1,180,1],[206,"Scotch","Macallan Harmony Intense Arabica",1,180,1],[207,"Scotch","Macallan Harmony Rich Cacao",5,180,5],[208,"Scotch","Macallan Rare Cask 2023",1,350,1],[209,"Scotch","Monkey Shoulder",6,20,5],[210,"Scotch","Sheep Dip",1,30,1],[211,"Japanese","Hakushu 12YR",22,140,19],[212,"Japanese","Hakushu 12YR 100th Anniversary",1,195,0],[213,"Japanese","Hibiki Harmony Flower Edition",1,75,0],[214,"Japanese","Hibiki Harmony",7,65,2],[215,"Japanese","Ichiro's Malt & Grain",1,75,1],[216,"Japanese","Nikka Taketsuru Pure Malt",1,70,0],[217,"Japanese","Suntory AO",6,60,6],[218,"Japanese","Toki",2,30,2],[219,"Japanese","Toki Black",1,35,1],[220,"Japanese","Yamazaki 12YR",22,130,17],[221,"Irish","Glendalough Black Pit 7",1,55,1],[222,"Irish","Glendalough Double Barrel",2,25,2],[223,"Irish","Jameson 18YR",2,135,1],[224,"Irish","Jameson Black Barrel",3,25,2],[225,"Irish","Jameson Caskmates IPA",3,25,3],[226,"Irish","Mitchell & Sons Blue Spot",2,125,1],[227,"Irish","Mitchell & Sons Green Spot Leoville Barton",2,75,0],[228,"Irish","Mitchell & Sons Red Spot",4,165,2],[229,"Irish","Mitchell & Sons Yellow Spot",2,90,0],[230,"Irish","Proper Twelve",1,20,1],[231,"Irish","Redbreast 15YR",12,115,9],[232,"Irish","Slane",18,20,18],[233,"Irish","Tullamore Dew 14YR",3,65,3],[234,"Irish","Tullamore Dew Blend",3,16,3],[235,"Irish","Tyrconnell 10YR Sherry Cask",1,75,0],[236,"Irish","Tyrconnell Single Malt",1,30,0],[237,"Irish","West Cork Bourbon",2,30,2],[238,"Irish","Writer's Tears",1,45,0],[239,"Tequila","818 Reposado",1,15,1],[240,"Tequila","Calirosa Anejo",2,60,2],[241,"Tequila","Calirosa Blanco",3,30,3],[242,"Tequila","Casa Dragones Anejo",2,150,2],[243,"Tequila","Casa Dragones Joven",1,160,0],[244,"Tequila","Casa Dragones Reposado",1,95,1],[245,"Tequila","Casamigos Anejo",2,35,0],[246,"Tequila","Corazon Blanco",1,20,1],[247,"Tequila","El Tesoro Reposado Single Barrel Pick",13,70,11],[248,"Tequila","Luna Azul Repo",4,20,4],[249,"Tequila","Milagro Silver",2,20,2],[250,"Tequila","Patron Sherry",1,80,1],[251,"Tequila","Patron Silver",2,35,2],[252,"Tequila","San Matias Extra Anejo",3,45,3],[253,"Tequila","San Matias Tahona Reposado",1,60,1],[254,"Tequila","Santo Blanco",1,20,0],[255,"Tequila","Tequila Ocho Anejo",4,45,1],[256,"Mezcal","Bozal Ensamble",1,40,0],[257,"Mezcal","Casamigos Mezcal",1,50,1],[258,"Mezcal","Del Maguey Santa Catarina Minas",1,85,0],[259,"Mezcal","Dos Hombres",10,40,10],[260,"Mezcal","El Jolgorio Barril",1,100,0],[261,"Mezcal","El Jolgorio Espadin",2,65,2],[262,"Mezcal","El Jolgorio Mexicano",1,100,1],[263,"Mezcal","La Puritita Verda",2,40,2],[264,"Mezcal","Los Vecinos Espadin",3,25,3],[265,"Mezcal","Montelobos Espadin",1,30,1],[266,"Mezcal","Pierde Almas Tepeztate",1,70,0],[267,"Mezcal","Rayu Joven Espadin",2,20,2],[268,"Mezcal","Rosaluna",9,20,9],[269,"Rum","Bacardi Rum Anejo 4 year",8,15,4],[270,"Rum","Bacardi Superior",1,10,1],[271,"Rum","Jung & Wulff Barbados",5,30,3],[272,"Rum","Jung & Wulff Trinidad",2,30,0],[273,"Rum","Kirk & Sweeney Rum 18YR",1,45,0],[274,"Rum","Meyer's Dark",2,15,2],[275,"Rum","Planteray Rum",6,15,4],[276,"Rum","Pyrat Rum XO",1,15,0],[277,"Vodka","Absolut Elyx",1,20,1],[278,"Vodka","Gray Whale",3,15,3],[279,"Vodka","Ketel One",1,20,1],[280,"Vodka","Skyy",12,15,12],[281,"Misc.","Bols Genever",5,20,4],[282,"Misc.","Empress Elderflower",1,30,1],[283,"Misc.","Hendrick's Neptunia",1,30,1],[284,"Misc.","Laird's Applejack",1,20,0],[285,"Misc.","No 209 Cabernet Sauvignon",1,30,1],[286,"Misc.","Sipsmith Lemon Drizzle",6,30,6],[287,"Misc.","St. George Botanivore",4,30,3],[288,"Misc.","Uncle Val's",1,20,1],[289,"Misc.","Waterloo Antique",1,25,1],[290,"Misc.","Waterloo No 9",1,25,1],[291,"Misc.","Waterloo Old Yaupon",1,25,1]];
+
+  // Pre-baked verified studio bottle cutouts (235 bottles, 221 unique Shopify CDN URLs)
+  const PREBAKED_PHOTOS = {"1":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/10th-street-blended-american-whiskey-california-coast-premium-whiskey-1105961359.png?v=1739841664","2":"https://sipwhiskey.com/cdn/shop/products/Buy_1792_12_Year_Old_Bourbon_Online.jpg","3":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/1792-bottled-in-bond-1105961422.png?v=1739842207","4":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/medium-_750x750_45de0f46-6c57-488c-a49e-5b88457a80d2.jpg?v=1760988542","5":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/1792-small-batch-1105961427.png?v=1739842382","6":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/1792-sweet-wheat-1105961428.png?v=1739842385","7":"https://sipwhiskey.com/cdn/shop/products/AlbertaPremiumCaskStrengthRye.jpg?v=1611244886","8":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/750-ml-amador-whiskey-co-straight-hop-flavored-whiskey-ten-barrels-california-small-batch-1105962020.jpg?v=1747250888","9":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/Angel_s_Envy_Bourbon_Whiskey_Finished_in_Port_Cask_1200x_0806fa78-eca1-411b-bb36-6a7ac2915154.jpg?v=1797312125","10":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyBaker_s7YearOldSingleBarrelHighRyeBourbonOnline_9af52361-decf-410f-8a2c-9a42b1338cdf.jpg?v=1730296070","11":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyBardstownBourbonCompanyChateaudeLaubadeArmagnacFinishBatch_2Online.jpg?v=1738206718","12":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/image_dbd3c501-fda1-4312-98a4-555a5ac3ac89.jpg?v=1641546543","13":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Barrell_Dovetail_Whiskey.png?v=1699066543","14":"https://kegnbottle.com/cdn/shop/files/barrell-bourbon-grey-label-15-year-cask-strength-750-ml-keg-n-bottle-553193.png?v=1741198590","15":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/BarrellCraftSpiritsGrayLabel16YearOldSeagrassWhiskey_370x_c5bc48dc-5805-4552-8ceb-8f66f3505547.jpg?v=1699066543","16":"https://cdn.shopify.com/s/files/1/0719/6401/files/image_21.png?v=1744336279","17":"https://sipwhiskey.com/cdn/shop/files/BuyBarrellCraftsSpirits8YearOldSingleBarrelBourbon_Z5C0SelectedbySDBBOnline.jpg","18":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/00080686012405_C1N1_en-US0426_s01-US0426_s01.jpg?v=1679426543","19":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/00080686012146_C1N1_en-US1126_s01_1.jpg?v=1679426542","20":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/basil-hayden-golden-rye-kentucky-straight-rye-whiskey-1581184.webp?v=1776380325","21":"https://kegnbottle.com/cdn/shop/products/basil-hayden-red-wine-cask-bourbon-whiskey-750-ml-keg-n-bottle-580390.png?v=1741208187","22":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/191120750-1-fr.png?v=1796415570","23":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyBasilHaydenMaltedRyeWhiskeyOnline.jpg?v=1694207736","24":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/00080686012344_C1N1_en-US0426_s01.jpg?v=1679426543","25":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/Bernheim20thAnniversary10YearWheatWhiskeyLimitedEdition.png?v=1773855462","26":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyBib_Tucker6YearOldDoubleCharBourbonOnline.jpg?v=1694616708","27":"https://kegnbottle.com/cdn/shop/products/blackened-american-whiskey-750-ml-keg-n-bottle-264727.jpg?v=1741218237","28":"https://sipwhiskey.com/cdn/shop/products/BlackenedRyeTheLightningKentuckyStraightRyeWhiskey.jpg?v=1664489170","29":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/blade-and-bow-kentucky-straight-bourbon-whiskey.jpg?v=1699066561","30":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Blantons_Original_Single_Barrel_Bourbon_4b16d394-ed3a-4f25-8790-0ac4a10e2e43.png?v=1675919553","31":"https://cdn.shopify.com/s/files/1/0719/6401/products/39f37f225026c8b23ab04027451c042fec7bd570.jpg?v=1630572669","32":"https://woodencork.com/cdn/shop/products/Booker_sBourbonBatch2021-03_BardstownBatch_370x_748fd50b-8493-413e-a7d7-360ca0e4f70f.jpg?v=1699066572","33":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/750-ml-booker-s-bourbon-batch-2024-02-the-beam-house-batch-whiskey-1131968558.webp?v=1744318829","34":"https://woodencork.com/cdn/shop/files/bookers-bourbon-batch-2024-01-springfield-322.webp?v=1746886258","35":"https://sipwhiskey.com/cdn/shop/products/DSC_0395.jpg?v=1553031942","36":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Buy_Breckenridge_High_Proof_Online.jpg?v=1558045160","37":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Buffalo-Trace_01ee569b-cd6f-47ee-8fe2-fdf9543809bb.jpg?v=1699066586","38":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyBuffaloTraceKosherStraightRyeWhiskeyOnline.jpg?v=1692190210","39":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Bulliet_10_Year_Bourbon.png?v=1699066588","40":"https://cdn.shopify.com/s/files/1/1569/9643/products/bulleit-bourbon.jpg?v=1588279601","41":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Bulliet.jpg?v=1699066588","42":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/crown-royal-marquis-canadian-whisky-242.webp?v=1746217749","43":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/1324132x.jpg?v=1744318743","44":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Buy_David_Nicholson_1843_Online.jpg?v=1560500480","45":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Colonel-EH-Taylor-Single-Barrel.png?v=1699066653","46":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Colonel-E.H.-Taylor-Bottled-in-Bond.png?v=1750798346","47":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/eagle-rare-10-year-kentucky-straight-bourbon-whiskey-14155351982216.png?v=1750790088","48":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/ElijahCraig18-Year-OldSingleBarrel.png?v=1699066728","49":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/ElijahCraigBarrelProofBatchH-40.png?v=1790121672","50":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Elijah-Craig-Straight-Rye-Whiskey-1.75L.jpg?v=1722387487","51":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/elijah-craig-toasted-barrel.png?v=1675999123","52":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Evan_Williams_Single_Barrel_Vintage.png?v=1699066735","53":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/750-ml-ezra-brooks-kentucky-straight-bourbon-whiskey-1105969193.png?v=1747255683","54":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Four-Roses.jpg?v=1699066752","55":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/FourRosesSmallBatchLimitedEdition2026.png?v=1795481725","56":"https://sipwhiskey.com/cdn/shop/files/Gambit_No._6_Kentucky_Straight_Bourbon_Whiskey.jpg?v=1787780152","57":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/Gentleman_sCutBourbonByStephCurry.png?v=1695171205","58":"https://sipwhiskey.com/cdn/shop/files/BuyHancock_sPresident_sReserveSingleBarrelSelectBourbonOnline.jpg?v=1747883437","59":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Henry-McKenna.jpg?v=1675992142","60":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/mwnd.jpg?v=1728163750","61":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/High-West-American-Prairie-Bourbon_00a02322-63d0-4db0-b1d6-72867ab42035.png?v=1699066820","62":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/high-west-bourbon-thumb_360x_394f17b5-f1c6-4462-a0bc-5aac7bbe3b58.png?v=1701489044","63":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/HW_COM_Thumbnail-DoubleRye750ml_500x500_360x_53d68f45-b227-4368-8d15-73a375b82b5c.png?v=1686357555","64":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/high-west-distillery-high-county-american-single-malt-whiskey.png?v=1699066820","65":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/HW_COM_Thumbnail-Rendezvous750ml_500x500_360x_94c749f5-f04e-429b-896f-778476ca9732.png?v=1686357555","66":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/HW_COM_Thumbnail-Rendezvous750ml_500x500_360x_94c749f5-f04e-429b-896f-778476ca9732.png?v=1686357555","67":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Hirsch-The-Horizon-Bourbon-Whiskey.png?v=1699066827","68":"https://kegnbottle.com/cdn/shop/files/home-base-bourbon-batch-29-750-ml-keg-n-bottle-123798.png?v=1741199386","69":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/1792-single-barrel-1105961426.png?v=1739842378","70":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Blantons_Original_Single_Barrel_Bourbon_4b16d394-ed3a-4f25-8790-0ac4a10e2e43.png?v=1675919553","71":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Buffalo-Trace_01ee569b-cd6f-47ee-8fe2-fdf9543809bb.jpg?v=1699066586","72":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Buffalo-Trace_01ee569b-cd6f-47ee-8fe2-fdf9543809bb.jpg?v=1699066586","73":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Buffalo-Trace_01ee569b-cd6f-47ee-8fe2-fdf9543809bb.jpg?v=1699066586","74":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/eagle-rare-10-year-kentucky-straight-bourbon-whiskey-14155351982216.png?v=1750790088","75":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/eagle-rare-10-year-kentucky-straight-bourbon-whiskey-14155351982216.png?v=1750790088","76":"https://sipwhiskey.com/cdn/shop/files/ElijahCraigSingleBarrelPrivatelySelectedbySipWhiskey_82024.jpg?v=1745324888","77":"https://www.remedyliquor.com/cdn/shop/files/high-west-cask-strength-bourbon-empire-state-cabernet-barrels.png?v=1706209986","78":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyKnobCreekSingleBarrelSelectRyeWhiskey_SDBB_1_Online.jpg?v=1701937680","79":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyKnobCreekSingleBarrelSelectRyeWhiskey_SDBB_1_Online.jpg?v=1701937680","80":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyMakersMarkPrivateSelectBreedersCup2025.png?v=1758754959","81":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyMakersMarkPrivateSelectBreedersCup2025.png?v=1758754959","82":"https://woodencork.com/cdn/shop/files/old-forester-single-barrel-strength-bourbon-whiskey-warehouse-k-floor-8-689.webp?v=1748034807","83":"https://woodencork.com/cdn/shop/files/SavageCooke_BourbonWhiskey_400x782_9fa7cd16-2fcb-455f-a1eb-2a0aad8be6fd.png?v=1701402319","84":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Savage_CookeSecondGlanceAmericanWhiskey.jpg?v=1655802472","85":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/sazerac-rye.jpg?v=1699067082","86":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/W.L.WellerAntique107.png?v=1675965455","87":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/W._L._Weller_Full_proof.png?v=1699067188","88":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Woodford-Reserve-Double-Oaked.jpg?v=1699067209","89":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/image_76d72f54-ca9b-48e5-9a5c-1f4274316e8e.png?v=1723058267","90":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/JackDaniel_sBondedRyeWhiskey.jpg?v=1691799727","91":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Jack-Daniels-Frank-Sinatra.png?v=1699066841","92":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/Jacob_sPardon8YearSB.png?v=1787874247","93":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/james-e-pepper-1776-straight-bourbon-whiskey-13792743161992.png?v=1737070207","94":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/jim-beam-kentucky-straight-bourbon-whiskey-1-75l-36972358795413.jpg?v=1737064803","95":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/JimBeamBlack7YearBourbon.png?v=1754954139","96":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/JimBeamBlack7YearBourbon.png?v=1754954139","97":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/DSC_1496_1080x_c2d7b8a9-6970-4038-b6e8-774c207347bb.jpg?v=1699066859","98":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/kentucky-owl-11-year-straight-rye-whiskey-batch-1-900.webp?v=1763862637","99":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/KYOwlStPatricks_900x_fc6a1631-a661-4ddd-9da9-63ddcaab2c00.jpg?v=1699066870","100":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/kentucky-owl-takumi.png?v=1675999123","101":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/00080686035046_C1N1_en-US0426_s01.jpg?v=1679523250","102":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/BuyknobCreek9YearOld100ProofBourbonOnline_1080x_6dccc500-298c-40f3-b9e6-670fa2d6eede.jpg?v=1699066876","103":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/KnobCreekRyeWhiskey.png?v=1699066877","104":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyKnobCreek7YearOldSingleBarrelReserveRyeOnline.jpg?v=1735094367","105":"https://kegnbottle.com/cdn/shop/products/koval-single-barrel-straight-bourbon-750-ml-keg-n-bottle-503284.png?v=1745305968","106":"https://cdn.shopify.com/s/files/1/1569/9643/products/larceny-straight-bourbon.jpg?v=1571311023","107":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Buy-Legent-Bourbon-Online.png?v=1553031835","108":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/makers-mark-cask-strength-blank-label.png?v=1793212099","109":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/Maker_sMarkCellarAged2026ReleaseBourbon700mL.webp?v=1795662414","110":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/mi-makers-mark-101-dd087d671b35ddd0.jpg?v=1699066927","111":"https://woodencork.com/cdn/shop/products/Buy-Makers-Mark-FAE-01-Online.jpg?v=1685196018","112":"https://kegnbottle.com/cdn/shop/files/makers-mark-rc6-2019-bourbon-whiskey-750ml-keg-n-bottle-5793159.png?v=1794684128","113":"https://sipwhiskey.com/cdn/shop/products/BuyMaker_sMarkWoodFinishingSeries2020SE4XPR5Online.png?v=1589690693","114":"https://cdn.shopify.com/s/files/1/1569/9643/products/michter_s-small-batch-american-whiskey_86e61b18-ab2a-4d73-b1df-48a1a8e1c24c.jpg?v=1623263606","115":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/mi0.jpg?v=1795726590","116":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Michters-Sour-Mash-Whiskey.jpg?v=1699066957","117":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Noahs-Mill-Kentucky-Straight-Bourbon-Whiskey.jpg?v=1699066986","118":"https://woodencork.com/cdn/shop/products/Old_Carter_Straight_American_Whiskey_3b259208-eb46-41b4-b958-675eb06ebd2b.png?v=1676234849","119":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/OldCharterOakFrenchOak.jpg?v=1658442118","120":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/ezra-brooks-old-7-year-full-proof-straight-rye-750ml-whiskey-291.webp?v=1745365664","121":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Old-Forester-Bourbon.png?v=1685197318","122":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Old-Forester-1897.jpg?v=1685197232","123":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/Old-Forester-1910-750ml-New-Label_TransparentBG-1-1-copy-1.png?v=1764554576","124":"https://cdn.shopify.com/s/files/1/1569/9643/files/old-forester-1924-10-year-old-bourbon_f369f3d3-946f-473c-ab57-e2ab8eefb4cd.jpg?v=1711941939","125":"https://kegnbottle.com/cdn/shop/products/old-grand-dad-bonded-bourbon-whiskey-750ml-keg-n-bottle-782829.png?v=1741218176","126":"https://sipwhiskey.com/cdn/shop/products/OldTubUnfilteredKentuckyStraightBourbonWhiskey_1024x1024_2x_ed1e3438-b707-474d-aede-b5a4318c55f2.jpg?v=1616205051","127":"https://cdn.shopify.com/s/files/1/1569/9643/files/oola-waitsburg-single-barrel-_2014-24-bourbon.png?v=1735337302","128":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/PenelopeBourbonBarrelStrengthWhiskey.png?v=1730063605","129":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/27206045958174.png?v=1685751031","130":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/IMG_7992_530x_2x_715678cd-d2da-4c41-8008-288caaa8448e.jpg?v=1692922121","131":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/pinhook-bourbon-war-16-hands.png?v=1685200269","132":"https://kegnbottle.com/cdn/shop/products/rebel-kentucky-straight-bourbon-whiskey-100-proof-750-ml-keg-n-bottle-931902.png?v=1741215084","133":"https://kegnbottle.com/cdn/shop/products/redemption-bourbon-750-ml-keg-n-bottle-559442.jpg?v=1741220308","134":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Redemption_High_Rye_Bourbon.png?v=1699067049","135":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyRemusHighestRye6YearOldStraightBourbonOnline.jpg?v=1692324473","136":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/12267693080606.png?v=1699067060","137":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Rowan-Creek-Kentucky-Straight-Bourbon-Whiskey.jpg?v=1699067069","138":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Russells-Reserve.jpg?v=1685199391","139":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/medium-1496186078.jpg?v=1699067072","140":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/russels-reserve-single-barrel.png?v=1676680834","141":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Sagamore-Spirit-Calvados-Finish-Rye-Whiskey.png?v=1699067076","142":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/SavageCooke_Digits_1000x1800Bottle.jpg?v=1685199425","143":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Savage_CookeGueroReserveBourbon17YearOld.jpg?v=1655802454","144":"https://sipwhiskey.com/cdn/shop/products/Savage_CookeLil_Guero7YearOldBourbon.jpg?v=1667494925","145":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Savage_CookeGueroReserve6YearOldRye.jpg?v=1667494773","146":"https://sipwhiskey.com/cdn/shop/products/Savage_CookeLipServiceRyeWhiskey.jpg?v=1655802465","147":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Savage_CookeSecondGlanceAmericanWhiskey.jpg?v=1655802472","148":"https://cdn.shopify.com/s/files/1/1569/9643/files/SAZZYHUNDO.png?v=1757709143","149":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/st-george-spirits-baller-single-malt-whiskey.jpg?v=1699067105","150":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuySt.GeorgeSingleMaltWhiskeyOnline.jpg?v=1708794414","151":"https://kegnbottle.com/cdn/shop/products/templeton-4-year-rye-whiskey-750-ml-keg-n-bottle-910292.png?v=1741218236","152":"https://sipwhiskey.com/cdn/shop/products/Buy-Templeton-Rye-Barrel-Strength-Online.jpg?v=1553031826","153":"https://cdn.shopify.com/s/files/1/0719/6401/products/thomas_handy_sazerac.jpg?v=1629841926","154":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/thomas-h-handy-2021-whiskey_41d5c505-c8fb-491a-970a-2dce6b6176f2.jpg?v=1675949416","155":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/TincupWhiskey10YearsOldAmericanWhiskey.png?v=1699067157","156":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/image-asset.jpg?v=1699067164","157":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Undle-Nearest-1856-and-1884-bundle.jpg?v=1699067175","158":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/weller-special-reserve.png?v=1675959104","159":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/weller-special-reserve.png?v=1675959104","160":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/WestlandGarryanaEdition6SingleMaltWhiskey.jpg?v=1670209402","161":"https://kegnbottle.com/cdn/shop/products/westward-american-single-malt-whiskey-750-ml-keg-n-bottle-724959.jpg?v=1741215228","162":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyWhistlePigSnouttoTail10YearOldBourbonOnline_dc5daf34-4473-4412-a77f-eaf99f55b28a.jpg?v=1733975864","163":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/WhistlePigHomeStockFarmStockRyeCropNo.004.png?v=1699067197","164":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/WhistlePigHomeStockFarmStockRyeCropNo.004.png?v=1699067197","165":"https://cdn.shopify.com/s/files/1/0719/6401/products/wp_06_750ml_1130x1500_2.png?v=1685256410","166":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/wild-turkey-101-bourbon.jpg?v=1699067200","167":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Wild-Turkey-Rare-Breed-Barrel-Proof-Rye-Whiskey.jpg?v=1699067200","168":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/wild-turkey-101-proof-christmas-rye-whiskey-1984-pa-distilled-765.webp?v=1754002902","169":"https://woodencork.com/cdn/shop/products/Wilderness-Trail-Small-Batch-Bottled-In-Bond-Bourbon-Whiskey.png?v=1699067202","170":"https://cdn.shopify.com/s/files/1/1569/9643/products/willett-family-estate-cask-strength-4-year-rye-whiskey_a4cb71f8-d522-43b0-baeb-6acbcf8ab134.jpg?v=1571311113","171":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/BuyWyomingWhiskeySmallBatchBourbonOnline.jpg?v=1591140417","172":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/BuyYellowstoneSelect93ProofBourbonOnline.jpg?v=1605568835","173":"https://kegnbottle.com/cdn/shop/files/yellowstone-special-finishes-collection-rum-cask-bourbon-whiskey-750-ml-keg-n-bottle-754999.png?v=1741198835","174":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/IMG_8896.jpg?v=1718401356","175":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/ardbeg-corryvreckan-single-malt-scotch-whisky-2-n.jpg?v=1752603887","176":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/BuyArdbegWeeBeastie5YearOldOnline_1080x_05b83b0b-e2a0-4fc7-b095-1e5a6043b0f5.jpg?v=1699066522","177":"https://kegnbottle.com/cdn/shop/files/ardnamurchan-ad-052023-cask-strength-single-malt-scotch-whisky-750-ml-keg-n-bottle-355126.jpg?v=1742012190","178":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/ben10.png?v=1685200904","179":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/BuyBladnochSamsaraOnline.jpg?v=1593567610","180":"https://sipwhiskey.com/cdn/shop/files/BuyOctomore15.2Online.jpg?v=1726147083","181":"https://cdn.shopify.com/s/files/1/0719/6401/products/BunnahabhainStiuireadair.jpg?v=1630572993","182":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/wtcxm9gizmmplukylutd.jpg?v=1699066634","183":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/image_244513f8-55c9-4738-9254-41675915a584.webp?v=1663805151","184":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/craigellachie-13-year-old-single-malt-scotch-whisky-2.jpg?v=1699066664","185":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/D14yoUSAMasterBottleBoxAngled.1424RETV2NScopy.png?v=1697681532","186":"https://sipwhiskey.com/cdn/shop/products/port-wood-reserve-1.jpg?v=1553031567","187":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/deanson-virgin-oak-scotch-whisky.jpg?v=1699066683","188":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/glenfarclas-105-single-malt.png?v=1677338538","189":"https://woodencork.com/cdn/shop/products/GlenGrant15YearSingleMaltScotch.jpg?v=1699066775","190":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/hav5xtybs4unyehahc4s.jpg?v=1699067143","191":"https://cdn.shopify.com/s/files/1/0719/6401/products/glvob.non15.jpg?v=1669639076","192":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/highland-park-12-year-old-whisky.jpg?v=1744402329","193":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/highland-park-15-year-old-single-malt-scotch-702.webp?v=1754348722","194":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/highland-park-18-year-scotch-whisky-852.webp?v=1754348722","195":"https://cdn.shopify.com/s/files/1/0719/6401/products/Highland-Park-21yo-November-2019-Release-2.png?v=1630573603","196":"https://cdn.shopify.com/s/files/1/0719/6401/products/Highland-Park-Twisted-Tattoo-1.png?v=1629993673","197":"https://cdn.shopify.com/s/files/1/0719/6401/products/Highland-Park-Valkyrie-1.png?v=1629997994","198":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/BuyLaphroaigSingleCaskSelectionbySipWhiskeyXWoodenCorkOnline_c38512bf-cde5-4573-85e2-03c19833f00e.jpg?v=1709771083","199":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Johnnie-Walker-Gold.png?v=1699066857","200":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Johnnie-Walker-Green.png?v=1699066857","201":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Johnnie-Walker-Red-Label.jpg?v=1699066857","202":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/BuyLaphroaigSingleCaskSelectionbySipWhiskeyXWoodenCorkOnline_c38512bf-cde5-4573-85e2-03c19833f00e.jpg?v=1709771083","203":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/MAC-2025-SO12-110-Proof-700ml-BottlePackFront-Transparent-1x1-RGB-150dpi-initial_71917082-7238-40ef-ba5a-f2b9d9ab71c3.webp?v=1776452787","204":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/TheMacallanClassicCut_2025Edition.png?v=1763694581","205":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuyTheMacallanTheHarmonyCollectionAmberMeadowOnline_ce256a3a-ace3-4c9d-b933-3017b31df1d6.jpg?v=1705208937","206":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/image_ce899c4b-09d8-4386-bc32-b546b5871453.jpg?v=1667632782","207":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/image_a072c697-3a69-4fee-bc5f-4c6848449c66.jpg?v=1641546547","208":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/MAC-2023-Rare-Cask-2023-BottlePNG1024x102472dpi-WEB-initial.png?v=1787342259","209":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Monkey-Shoudler.jpg?v=1699066964","210":"https://woodencork.com/cdn/shop/products/sheep-dip-8-year.jpg?v=1699067088","211":"https://cdn.shopify.com/s/files/1/1569/9643/products/suntory-hakushu-12-year-single-malt-japanese-whisky.jpg?v=1571311028","212":"https://sipwhiskey.com/cdn/shop/files/BuyTheHakushu100thAnniversary12YearOldOnline.jpg?v=1689900876","213":"https://sipwhiskey.com/cdn/shop/products/HibikiHarmonyBlossomLimitedEdition700ml.jpg?v=1632425838","214":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/hibiki-japanese-harmony-30th-anniversary-mount-fuji-kacho-limited-edition-whiskey-948.webp?v=1734623634","215":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/IchirosGold.jpg?v=1699066830","216":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/7298c1a3ed71aa744576b.png?v=1726084592","217":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/BuySuntoryWorldWhiskyAOOnline.jpg?v=1676592632","218":"https://cdn.shopify.com/s/files/1/1569/9643/products/suntory-toki-japanese-whisky.jpg?v=1571311027","219":"https://cdn.shopify.com/s/files/1/0069/8141/9069/files/BuySuntoryTokiBlackJapaneseWhiskyOnline.png?v=1760655081","220":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/whisky-yamazaki-12-years-100th-anniversary-edition.webp?v=1708437972","221":"https://worldofwhiskeysale.com/wp-content/uploads/2026/02/glendalough-black-pitts-porter-finish-7-year-old-single-malt-irish-whiskey.jpg","222":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/GlendaloughDoubleBarrelIrishWhiskey.png?v=1685194681","223":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/jameson-18-year-36868850581653.jpg?v=1737070382","224":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/jameson-black-barrel-irish-whiskey-31956826194069.jpg?v=1737070387","225":"https://sipwhiskey.com/cdn/shop/products/IPA-Edition.jpg?v=1553030228","226":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/BuyBlueSpotIrishWhiskeyOnline.jpg?v=1586893209","227":"https://www.remedyliquor.com/cdn/shop/files/GREENSPOTWHISKEYSINGLEPOTSTILLIRISHINBORDEAUXWINECASKS_CHLEOBARTON_92PF.jpg?v=1682537140","228":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Buy-Red-Spot-Whiskey-Online_1080x_86304bdd-954a-4b2a-b62e-b54219d72e98.jpg?v=1699067048","229":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Yellow_Spot_12_Year_Irish_Whiskey.png?v=1685200060","230":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Proper-Twelve.jpg?v=1699067033","231":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/pmgz0noch7fvhvivurgd.jpg?v=1685199287","232":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Slane-Irish-Whiskey.png?v=1685199471","233":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/008366487352.jpg?v=1797297530","234":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/BuyTullamoreDewSpecialReserve12YearOldOnline.jpg?v=1586911208","235":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/the-tyrconnell-single-malt-irish-whiskey-port-cask-finish-10-year.jpg?v=1685199710","236":"https://www.remedyliquor.com/cdn/shop/products/image_b5834ca3-1976-47de-9b5c-35d73f497f54.png?v=1680747117","237":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/WestCorkBlendedIrishWhiskey.png?v=1699067191","238":"https://cdn.shopify.com/s/files/1/1569/9643/products/writer_s-tears-irish-whiskey.jpg?v=1571311078","239":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/818-tequila-reposado.png?v=1699066499","240":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/calirosa-extra-anejo.png?v=1685200541","241":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/calirosa-rosa.png?v=1685200541","242":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/barrel_blend_box_and_bottle.png?v=1699066604","243":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Casa-Dragones.jpg?v=1699066605","244":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/casa-dracones-reposado.png?v=1676594825","245":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/CASAMIGOS-ANEJO-TEQUILA_856724006015_FRONT_750ML-1723479307281_jpeg.jpg?v=1749592294","246":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Corazon-Silver.jpg?v=1685193468","247":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/BuyElTesoroReposadoTequilaOnline.jpg?v=1591140445","248":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/LunazulTequilaReposado.png?v=1699066920","249":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/MILAGRO_SELECT_BARREL_RESERVE_SILVER.png?v=1685196504","250":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/PatronSherryCaskAnejoTequila.png?v=1776383602","251":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/Patron_Silver.png?v=1788466050","252":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/SanmatiasGranReservaExtraAnejo.jpg?v=1625210443","253":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/San-Matias-Thona-Reposado-Tequila.jpg?v=1685199422","254":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/santo-blanco-tequila__51273.1699882772.jpg?v=1710364763","255":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/tequila-ocho-anejo-2024-bottle-design-rare-tequilas_1024x1024_ee315f00-34ce-48ed-92da-365dffdd6589.jpg?v=1772836848","256":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/BozalEnsambleMezcal94Proof.png?v=1699066578","257":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/CASAMIGOS-MEZCAL_856724006329_FRONT_750ML-1723479314399_jpeg.jpg?v=1749592292","258":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/minero.jpg?v=1553031951","259":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/doshombres.jpg?v=1685194019","260":"https://cdn.shopify.com/s/files/1/1569/9643/files/el-jolgorio-barril-mezcal.jpg?v=1774937644","261":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Buy_Mezcal_El_Silencio_Espadin_Online.jpg?v=1562247586","262":"https://cdn.shopify.com/s/files/1/1569/9643/files/el-jolgorio-mexicano-mezcal.jpg?v=1774937338","263":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/BuyPierdeAlmasLaPurititaVerdaMezcalOnline.jpg?v=1590524842","264":"https://cdn.shopify.com/s/files/1/0069/8141/9069/products/Los-Vecinos-Del-Campo-Espadin-Mezcal.jpg?v=1553032105","265":"https://cdn.shopify.com/s/files/1/1569/9643/products/montelobos-joven-mezcal.jpg?v=1615328072","266":"https://www.liquorstore-online.com/product_images/p_122442_thumb.jpg","267":"https://www.missionliquor.com/cdn/shop/products/4147_1d2ac8679a6757c05dfa4f78dd6afe63_2322377d-01d3-4440-b169-10c421c9c8bc.jpg?v=1578359087","268":"https://kegnbottle.com/cdn/shop/products/rosaluna-mezcal-750-ml-keg-n-bottle-755584.png?v=1741216823","269":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Bacardi-Anejo-4-Anos.png?v=1699066534","270":"https://cdn.shopify.com/s/files/1/0276/1621/5176/files/medium-_750x750_b884a07b-9755-4b1e-b502-fe00847cf559.png?v=1781210455","271":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/jung-_-wulff-no-3-barbados-rum_700x700_2e1ec87f-9d26-4343-91ee-f278b3a0807c.jpg?v=1685195410","272":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/jung-_-wulff-no-1-trinidad-rum_700x700_8f9bf9d3-dcff-4663-91c2-2f2b3752818f.jpg?v=1685195407","273":"https://sipwhiskey.com/cdn/shop/products/BuyKirkandSweeney18YearOldRumOnline.jpg?v=1587669985","274":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Meyers.jpg?v=1699066976","275":"https://woodencork.com/cdn/shop/files/medium-_750x750_2cb7de51-2cfb-4dec-b57d-f8f33999b169.png?v=1781206803","276":"https://www.remedyliquor.com/cdn/shop/products/image_06df9d53-3319-4a3a-8b48-8ef0c614efec.png?v=1680746055","277":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/hcwy4r8m08szcpku4da5.jpg?v=1699066501","278":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Gray-Whale-Gin.jpg?v=1699066789","279":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Ketel-One.jpg?v=1699066872","280":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/SKYY_Vodka_1.75L.png?v=1699067094","281":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/bols-genever-amsterdam-genever.jpg?v=1699066569","282":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Empress1908ElderflowerRoseGin.jpg?v=1695171202","283":"https://sipwhiskey.com/cdn/shop/products/image_a8b55125-93d3-42c2-a0eb-e311202b5c2e.jpg?v=1646742061","284":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/ci-lairds-applejack-brandy-33182d5020e5699e.jpg?v=1699066890","285":"https://cdn.diffordsguide.com/bws/NyV07a/product-image/0/512x.webp?v=1778879208","286":"https://kegnbottle.com/cdn/shop/products/sipsmith-lemon-drizzle-london-gin-750-ml-keg-n-bottle-541882.jpg?v=1741213244","287":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/St.-George.jpg?v=1685199517","288":"https://cdn.shopify.com/s/files/1/0276/1621/5176/products/Uncle-Val_E2_80_99s-Botanical-Gin.png?v=1699067176","289":"https://www.remedyliquor.com/cdn/shop/files/WATERLOOANTIQUEGIN.png?v=1793748167","290":"https://kegnbottle.com/cdn/shop/files/waterloo-no-9-gin-750ml-keg-n-bottle-4168512.png?v=1785327609","291":"https://theginisin.com/wp-content/uploads/2018/11/Old-Yaupon.jpeg"};
+
+  // Concise 1-2 sentence tasting notes for all 291 bottles
+  const TASTING_NOTES = {"1":"Stewed stone fruit, vanilla custard, and coconut cream meet a breezy hint of sea air. Soft, silky palate with light campfire smoke and lingering honeyed sweetness.","2":"Deep caramel, dark cherry, and vanilla bean layered over seasoned oak. Smooth and full-bodied with baking spice and lingering toffee warmth.","3":"Toasted oak, burnt sugar, and crisp baking spice balanced with orchard pear and vanilla. Structured, bright, and classically balanced on the finish.","4":"Bold waves of brown sugar, smoky charred oak, and dark vanilla meet lively cinnamon heat. Long, velvety finish with espresso and baking spice.","5":"Sweet caramel and vanilla upfront give way to rye spice, peppercorn, and gentle oak. Easy-drinking with a crisp, warm finish.","6":"Soft honey, ripe stone fruit, and butterscotch glide across a silky wheated palate. Gentle vanilla and light oak carry a smooth, sweet finish.","7":"Punchy dark rye spice, clove, and cracked black pepper backed by caramel apple and charred oak. High-proof warmth with a long, minty finish.","8":"Bright hop citrus, honey, and dried fruit layered over French oak toast and subtle roasted barley. Unfolds with gentle campfire smoke and warm brown spices on the finish.","9":"Port-finished sweetness brings ripe plum, raisin, and maple syrup over toasted vanilla oak. Silky and lingering with dark cocoa and gentle spice.","10":"Roasted peanuts, vanilla fudge, and caramelized sugar meet rich charred oak. Full-bodied single-barrel warmth with a nutty, spicy finish.","11":"Armagnac cask finishing brings baked pear, nutmeg, and candied ginger over rich caramel and toasted oak. Creamy mid-palate with bright lime zest and simmering cinnamon warmth.","12":"Layered butterscotch, dried fig, espresso, and toasted pecan wrapped in polished antique oak. Remarkably long, plush, and complex.","13":"Lush rum, port, and cabernet cask influence delivers dark cherry, toasted coconut, and baking spice. Vibrant, decadent, and endlessly layered.","14":"Rich crème brûlée, stone fruit, and toasted oak balanced with lively cinnamon and nutmeg. Full, oily mouthfeel with a lingering sweet-spice finish.","15":"Vibrant apricot, baked pear, and tropical spice lifted by bright maritime salinity and rye kick. Bold, playful, and extraordinarily aromatic.","16":"Ever-evolving global blend uniting gingerbread, maple sugar, and crème brûlée with hints of malty Scotch and rye spice. Layered sweetness resolves into seasoned oak and warm citrus peel.","17":"Single-barrel intensity bursting with brown sugar, dark cherry, toasted pecan, and sturdy charred oak. Full-bodied and oily with a long, peppery baking-spice finish.","18":"Light-bodied and approachable with crisp tea leaf, peppermint, and subtle honeyed vanilla. Dry, clean finish kissed by soft black pepper.","19":"Plum, dried fig, and port-wine richness fold into gentle rye spice and toasted oak. Smooth and slightly sweet with lingering dark fruit.","20":"Bright toasted rye grain, clover honey, and delicate vanilla wafer over light seasoned oak. Easy-drinking and mellow with a crisp whisper of white pepper.","21":"California red wine cask finishing layers ripe cherry, blackberry, and dried currant over classic light vanilla and honey. Soft, juicy finish with delicate toasted oak.","22":"A decade in oak softens rye spice into canned peach, vanilla bean, and light toasted nuttiness. Gentle, airy finish with faint tobacco leaf and white pepper.","23":"Two-by-two blend of bourbons and ryes offering rich caramel, brown sugar, and buttery grain over herbal rye spice. Rounded woody finish with soft, lingering warmth.","24":"Sweet s'mores, toasted marshmallow, and brown sugar layered over mellow charred oak. Soft, cozy texture with light baking spice.","25":"Warm buttered biscuit, golden honey, and delicate vanilla custard with hints of nutmeg. Supple, smooth, and quietly sweet through the finish.","26":"Double-charred Tennessee oak delivers sweet caramel, vanilla, and vibrant cinnamon with a subtle savory curl of smoke. Medium finish touched by mint, cherry, and crisp mineral depth.","27":"Sweet vanilla, dark caramel, and clove folded with ripe plum and toasted cinnamon oak. Balanced, rich finish with gentle pepper and warm honey.","28":"Earthy rye spice, cracked black pepper, and caraway layered with sweet caramel, fig, and dried orange peel. Bold, dry finish with lingering mint and charred oak.","29":"Solera-aged sweetness brings toasted apricot, pear, and warm honeycomb over gentle vanilla and light spice. Smooth, polished finish with soft antique oak.","30":"Caramel, citrus peel, and warm baking spice dance over honeyed vanilla and light oak. Classic single-barrel balance with a crisp, sweet finish.","31":"Historic charcoal-filtered bourbon offering caramel corn, sweet vanilla, and gentle roasted nuttiness. Medium-bodied with bright baking spice and a clean, dry oak finish.","32":"Robust baking spices led by warm cinnamon, dark brown sugar, and rich caramel over savory leather. Full, chewy finish anchored by sturdy aged oak.","33":"Cherry cola, vanilla cream, and chocolate chip cookie aromas lead into buttery vanilla cake and peanut butter caramel. Deep dark chocolate finish lifted by tart cherry and hot cinnamon.","34":"Baking-spice forward with dried red fruit, buttery brown sugar, and dark chocolate richness. Intense, unfiltered finish echoing cola, candy bar sweetness, and warm oak.","35":"Golden caramel, toasted corn, and soft vanilla bean layered with gentle cinnamon and dried orchard fruit. Smooth, easygoing finish with light charred oak.","36":"High-altitude bourbon bursting with dark caramel, butterscotch, toasted oak, and ripe black cherry. Full-bodied and warming with assertive baking spice.","37":"Toffee, brown sugar, and dark orchard fruit layered with gentle mint and anise. Smooth, dependable balance ending in sweet oak and light spice.","38":"Brisk rye spice, fresh rye bread, and cracked pepper layered with caramel apple, orange peel, and clove. Clean, medium finish balancing sweet butterscotch and crisp oak.","39":"Dried apricot, smoky vanilla, and toasted oak deepen the classic high-rye kick. Richer and rounder with a warm, lingering spice finish.","40":"Bold rye spice, nutmeg, and crisp orange peel balanced against sweet maple and oak. Clean, dry, and brisk through the finish.","41":"Bright spearmint, dill, and cracked black pepper wrapped in light honey and toasted oak. Crisp, lively, and refreshing on the finish.","42":"Silky vanilla, light caramel, and orchard apple with a whisper of toasted oak. Mellow, smooth, and effortlessly easy to sip.","43":"American apple brandy cask finishing weaves baked apple bread, cinnamon, and apple butter into vanilla cream and brown sugar. Silky, rich finish with light leather and peppercorn.","44":"Wheated bourbon softness with creamy vanilla, light honey, and buttered toast over gentle spice. Smooth, approachable finish with lingering toasted oak.","45":"Caramel corn, toasted oak, and ripe fig balanced with lively spice and sweet tobacco. Refined, persistent finish with butterscotch warmth.","46":"Butterscotch, dark licorice, and candied orange peel anchored by firm toasted oak. Rich, classic bottled-in-bond poise with a peppery-sweet finish.","47":"Candied orange, honey, and toasted almond layered over rich cocoa and antique oak. Graceful, lingering finish with dried cherry and soft leather.","48":"Aged antique oak, dark leather, and baking chocolate softened by honeyed vanilla and mint. Dry, contemplative, and deeply refined.","49":"Explosive dark caramel, toasted oak, and dark cherry wrapped in rich baking spice. Full-throttle heat that finishes long with cocoa and espresso.","50":"Milk chocolate, honey, and crisp baking spice balanced by fresh herbal rye notes. Smooth, approachable, and neatly spiced.","51":"Melted marshmallow, graham cracker, and dark fudge layered over classic oak and vanilla. Plush, dessert-like finish with gentle clove.","52":"Vintage single-barrel balance of dark caramel, roasted peanut, honeyed vanilla, and gentle rye spice. Clean, warming finish with subtle char and citrus peel.","53":"Sweet vanilla, brown sugar, and roasted oak backed by a brisk pinch of black pepper and light corn sweetness. Straightforward, smooth finish with gentle spice.","54":"Floral honeysuckle, crisp red apple, and light honey with soft vanilla oak. Bright, gentle, and easy-drinking from start to finish.","55":"Ripe cherry, spiced pear, and rich caramel balanced with signature floral rye spice. Creamy mid-palate tapering into mellow oak.","56":"Rich vanilla bean, toasted caramel, and dried apricot layered with warm baking spice and seasoned oak. Supple, full-bodied finish with subtle dark cocoa.","57":"Lush caramel, honeyed vanilla, and toasted pecan wrapped around warm cinnamon and gentle charred oak. Silky, lingering finish with hints of dark fruit and brown sugar.","58":"Single-barrel grace showing crisp apricot, sweet honey, and toasted almond over soft vanilla oak. Balanced, lively finish with delicate pepper and floral warmth.","59":"Deep vanilla, butterscotch, and roasted oak backed by herbal rye and black pepper. Structured bottled-in-bond warmth with a long honeyed finish.","60":"Warm plum pudding, mulled wine spices, cinnamon, and dried fig over crisp rye. Cozy, festive, and richly layered through a lingering finish.","61":"Classic mountain-west blend of caramel corn, sweet vanilla, honeyed nougat, and soft baking spice. Easy-sipping finish with toasted oak and gentle biscuit notes.","62":"Sweet caramel, honey, and toasted vanilla balanced with a lively spark of rye spice and crisp apple. Clean, welcoming finish with lingering oak.","63":"Vibrant eucalyptus, clove, cinnamon, and wildflower honey with a bright citrus lift. Crisp, snappy, and bracing on the finish.","64":"Tri-malt American single malt blooming with wildflower honey, golden raisin, lemon peel, and graham cracker. Finishes with cocoa nibs, kumquat, and maple pecan pie.","65":"Bold cinnamon bark, clove, and dark stone fruit framed by rich vanilla and toasted oak. Classic, full-flavored rye warmth.","66":"Older-rye backbone amplifies cinnamon bark, clove, dark plum, and rich vanilla over sturdy toasted oak. Classic, lingering finish with warm peppery spice.","67":"Toasted oak, sweet corn, and bright vanilla balanced with crisp orchard apple and subtle rye pepper. Smooth, straightforward finish with warm caramel.","68":"Small-batch California bourbon offering roasted grain, honeyed caramel, and warm baking spice over light oak. Approachable, balanced finish with soft dried fruit.","69":"High-rye single-barrel depth bringing burnt sugar, ripe cherry, toasted vanilla, and crisp peppery oak. Bold, expressive finish with lingering baking spice.","70":"Single-barrel elegance pairing sweet caramel, candied orange peel, and honey with silky vanilla and nutmeg. Crisp, refined finish with gentle toasted oak.","71":"Barrel-pick depth amplifies classic toffee, brown sugar, and dark cherry with extra toasted oak. Smooth, generous finish kissed by mint, anise, and baking spice.","72":"Richer dark caramel, stewed orchard fruit, and sweet vanilla bean over assertive charred oak. Balanced single-barrel warmth tapering into light clove and mint.","73":"Vibrant sweet oak, honeyed vanilla, and butterscotch lifted by crisp cinnamon and dried fruit. Easy, lingering finish with soft peppercorn.","74":"Ten-year single-barrel richness showcasing candied orange, toasted almond, dark cocoa, and polished antique oak. Graceful finish with dried cherry and soft leather.","75":"Deeper honey, burnt sugar, and dried fig folded into supple oak and warm baking spice. Long, refined finish with cocoa dust and orange zest.","76":"Concentrated dark caramel, toasted oak, and rich vanilla bean anchored by deep baking spice. Warm, velvety single-barrel finish with bittersweet chocolate.","77":"Cabernet Sauvignon cask finishing layers blackberry jam, dark plum, and gentle wine tannin over caramel and oak spice. Lush, structured finish with lingering vanilla.","78":"Bold cracked pepper, dark caramel, and warm rye bread crust amplified by hearty charred oak. Dry, focused single-barrel finish with lingering baking spice.","79":"Savory rye spice, toasted walnut, and bittersweet cocoa balanced by brown sugar and oak char. Crisp, assertive finish with lasting warmth.","80":"Custom wood-stave finishing builds dense caramelized sugar, toasted coconut, dark vanilla, and baking spice. Plush, rounded finish with rich charred oak.","81":"Second custom stave profile highlights warm vanilla fudge, baked apple, browned butter, and bold cinnamon. Velvety, long finish with sweet toasted oak.","82":"Full-throttle single-barrel character bursting with dark brown sugar, caramelized banana, dark cherry, and bold oak spice. Rich, persistent finish with cocoa warmth.","83":"Cabernet barrel-finished richness featuring dark berry compote, vanilla bean, brown sugar, and toasted oak. Velvety, long finish with sweet baking spice.","84":"Selected barrel adds heightened maple wood, cardamom, black cherry, and creamy caramel over gentle wine-cask spice. Warm, polished finish with lingering honey.","85":"Single-barrel expression deepens classic clove, vanilla, and anise with brighter citrus peel and richer charred oak. Smooth, snappy New Orleans rye finish.","86":"Intense cinnamon heat, dark cherry compote, and creamy vanilla elevated by richer single-barrel oak. Full, lively finish with famously warming wheated sweetness.","87":"Deep vanilla custard, dark berry jam, and toasted oak amplified to lush, uncut single-barrel richness. Powerful yet silky finish with warm baking spice.","88":"Polished dried fruit, espresso bean, and rich caramel over toasted cocoa and sweet oak spice. Silky single-barrel finish with lingering vanilla and citrus.","89":"Toasted banana bread, dark caramel, and charred oak with heightened spice and backbone. Rich, assertive Tennessee whiskey finish.","90":"Bold rye spice, dark brown sugar, and black pepper anchored by robust charred Tennessee oak. Crisp, assertive finish with dried citrus peel and warm clove.","91":"Smoky vanilla, butterscotch, and ripe banana deepened by grooved oak barrels. Silky, rich, and generously warm through the finish.","92":"Blend of aged light corn whiskey and Tennessee whiskey offering buttered sweet corn, brown sugar, espresso, and vanilla bean. Smooth finish with almond cookie and toasted marshmallow.","93":"Historic high-rye profile delivering caramel, clove, crisp mint, and lively baking spice over toasted oak. Classic, brisk finish with bright citrus zest.","94":"Approachable caramel, light vanilla, and toasted corn with a subtle nutty edge and soft oak. Clean, easy-drinking finish with gentle spice.","95":"Extra aging deepens sweet caramel, dark vanilla, and toasted oak with gentle baking spice. Smooth, richer finish with lingering woody warmth.","96":"Seven years in new charred oak brings buttery caramel, warm vanilla, and roasted peanut alongside mellow spice. Rounded, full-bodied finish with classic toasted oak.","97":"Triple-cask finished in Oloroso, PX sherry, and Cognac casks for lush dark chocolate, stewed plum, candied orange, and clove. Long, silky finish bursting with dark cherry.","98":"Aged rye sophistication combining sweet honey, ripe orchard fruit, and clove with rich cinnamon oak. Long, velvety finish with lingering citrus peel and mint.","99":"Irish-collaboration blend highlighting bright citrus, crisp apple, and orchard pear layered over sweet vanilla and caramel. Smooth finish with cinnamon sugar and gentle oak spice.","100":"Japanese-inspired bourbon blend offering fresh baked bread, oozy caramel, buttery cinnamon cake, and apple pie crust. Balanced, savory finish with light oak and raisin.","101":"Dark molasses, toasted leather, and caramelized oak balanced with bittersweet cocoa. Deep, woody maturity with a long spiced finish.","102":"Classic roasted nut, maple sugar, and deep vanilla custard layered over hearty oak. Robust, full-bodied warmth with sweet spice.","103":"Hearty 100-proof rye balancing cracked white pepper, dark caramel, and rye bread crust with toasted oak. Crisp, dry finish with warming spice.","104":"Seven years of aging smooths lively rye spice into honeyed vanilla, toasted oak, and subtle baking spice. Rounded, dry finish with lingering black pepper.","105":"Single-barrel organic bourbon highlighting sweet corn, soft caramel, apricot, and gentle toasted oak. Clean, light-bodied finish with warm honeyed spice.","106":"Warm wheat-bread sweetness, butterscotch, and honeyed vanilla with soft cinnamon spice. Plush, rounded mouthfeel and a clean gentle finish.","107":"Toasted oak and vanilla bourbon core lifted by ripe plum, dark cherry, and sherry-wine richness. Silky, polished, and uniquely balanced.","108":"Intense baked apple pie, toasted French oak, caramel, and warming baking spice. Velvety, rich, and generously long.","109":"Soft caramel, sweet wheat, and vanilla bean with subtle butterscotch and gentle oak. Rounded, mellow, and smoothly sweet.","110":"Heightened baking spice, caramelized sugar, and dark vanilla over signature soft wheat. Fuller body with a warm, lingering finish.","111":"Seared virgin American oak staves infuse bing cherry, blackberry, fig, and demerara sugar over rich rickhouse wood. Creamy finish balancing bright lemon zest and earthiness.","112":"Toasted American oak staves deliver syrup-soaked raisin, dark cherry, brown sugar, and baking spice. Long, warming finish with peppery heat over dry, tannic oak.","113":"Seasoned oak staves create vanilla bean latte, caramel drizzle, charred marshmallow, and soft cherry. Lush, lingering finish with cinnamon, mace, and toasted wood.","114":"Butterscotch, poached pear, and warm vanilla fudge kissed by mellow toasted oak. Remarkably smooth, easy, and comforting.","115":"Cracked pepper, citrus zest, and warm cinnamon balanced by butterscotch and oak. Bright, focused, and neatly spiced.","116":"Toasted brown sugar, spiced cherry, and warm vanilla over soft honeyed oak. Balanced sweet-and-savory charm with a smooth finish.","117":"Rich walnut, dark chocolate, and burnt caramel wrapped in bold cinnamon heat. Dense, rustic, and powerfully long on the finish.","118":"Barrel-strength blend packed with dark caramel, toffee, dried fruit, and raisin over an oily rye-spice palate. Long, warming finish with charred barrel richness.","119":"Tight-grained French oak imparts delicate vanilla, apricot, cherry, and rose petal over thick maple syrup. Smooth, silky finish with dark chocolate and toasted oak.","120":"Barrel-strength 7-year bourbon bursting with rich vanilla, dark caramel, roasted oak, and warm cinnamon heat. Full, bold finish with lingering honey and cocoa.","121":"Classic floral and orchard-fruit balance with sweet caramel, crisp vanilla, and lively orange peel. Clean, easy-drinking finish with gentle oak spice.","122":"Caramelized banana, dark berry, and crisp toasted oak with assertive spice. Rich, full-bodied bottled-in-bond poise.","123":"Toasted marshmallow, dark chocolate, and maple syrup from double-barreled charring. Decadent, smoky-sweet, and velvety smooth.","124":"Deep cocoa, brown sugar, and dark stone fruit framed by mature oak and warm clove. Plush, dignified, and lingering.","125":"High-rye bourbon delivering bright cinnamon, cracked black pepper, sweet corn, and crisp orange zest. Punchy, lively finish with dry toasted oak.","126":"Unfiltered bottled-in-bond throwback bursting with roasted peanut, sweet corn, vanilla, and sturdy oak char. Classic, nutty finish with warm peppery spice.","127":"Four-grain Washington bourbon weaving caramel, fresh cherry, and apricot with cinnamon and toasted oak. Mellow finish with buttery oak and gentle toffee.","128":"Uncut four-grain intensity delivering dark caramel, toasted oak, red berry, and lively baking spice. Full-bodied, chewy finish with warming brown sugar.","129":"Bright four-grain sweetness showing vanilla, honey, stone fruit, and soft cinnamon over toasted oak. Creamy, rounded finish with clean, gentle warmth.","130":"Heavy-toast finishing barrel layers toasted marshmallow, butterscotch, and caramel over crisp 95% rye spice. Smooth, warming finish with cinnamon, mint, and cedar.","131":"Vintage high-rye expression bursting with bright orange peel, clove, sweet caramel, and crisp herbal spice. Lively finish with toasted oak and light cocoa.","132":"Soft wheated sweetness bringing honey, warm vanilla, golden raisin, and delicate baking spice. Mellow, rounded finish with light toasted oak.","133":"High-rye bourbon profile pairing rich caramel and vanilla with assertive black pepper, anise, and citrus zest. Clean, brisk finish with lingering spice.","134":"Classic 95% rye mash bill bursting with fresh dill, spearmint, cracked pepper, and light vanilla oak. Crisp, vibrant finish with bright citrus peel.","135":"Six-year rye depth blending dark caramel, dried cherry, and warm baking spice with fresh mint and citrus. Rich, silky finish with lingering toasted oak.","136":"Cocoa powder, candied orange peel, and snappy cinnamon spice over clean rye grain. Punchy, crisp, and built to shine.","137":"Wildflower honey, dark baking spice, and peppery oak with toasted pear. Assertive, flavorful, and warmly dry on the finish.","138":"Rich vanilla, dark toffee, and baking spice wrapped around sturdy charred oak. Classic Wild Turkey depth with a long, peppery glow.","139":"Classic 6-year rye balancing crisp spearmint, white pepper, and clove with honeyed vanilla and oak. Smooth, dry finish with bright herbal warmth.","140":"Single-barrel rye depth packing cinnamon, cracked black pepper, dark toffee, and citrus oil over sturdy oak. Bold, lingering finish with mint and baking spice.","141":"Calvados apple brandy cask finish weaves baked apples, pear, and honey into lively rye spice. Rich, velvety finish with clove, walnut, and beeswax.","142":"Lush, polished blend of vanilla bean, caramel, buttered toast, and maple over dark cherry and toasty oak. Velvety, lengthy finish with dark chocolate warmth.","143":"Ultra-aged high-corn expression brimming with dense vanilla bean, caramelized sugar, dark oak, and soft herbs. Indulgent, velvety finish with long toasted spice.","144":"Rich seven-year bourbon showing dark caramel, vanilla custard, sweet toasted oak, and warm baking spice. Smooth, full-bodied finish with gentle dried fruit.","145":"Six-year rye aged with California flair delivers bright citrus peel, clove, caramel, and snappy black pepper. Crisp, warming finish with toasted oak and subtle herb.","146":"Grenache wine cask-influenced rye bursting with orange peel, clove, candied ginger, and bright berry compote. Creamy white-pepper palate with a long, spiced vanilla finish.","147":"Cabernet Sauvignon cask finish layers maple wood, cardamom, black cherry, and honey over gentle rye spice. Smooth, velvety finish with clove-studded orange and floral lift.","148":"Clove, vanilla, and anise layered over bright citrus peel and light licorice. Smooth, classic New Orleans rye balance.","149":"California single malt finished in umeshu plum liqueur casks for bright plum, mango, and lychee over crisp malt. Dry, lingering finish with delicate maple charcoal smoke.","150":"Honeyed barley, toasted hazelnut, and baked orchard fruit framed by rich charred oak. Smooth, malty texture with a gently spiced finish.","151":"Four-year rye marked by bright green apple, caramel, cinnamon, and crisp peppery spice. Clean, lively finish with light toasted oak.","152":"Uncut barrel-strength rye exploding with butterscotch, bold black pepper, candied citrus, and oak char. Viscous, fiery finish with lasting herbal warmth.","153":"Explosive baking spice, candied orange, toffee, and fig jam at uncut barrel strength. Electric, viscous, and extraordinarily long.","154":"Slightly higher-proof 2022 release amplifies dark toffee, clove, candied orange, and viscous rye spice. Electrifying, endless finish with rich fig and charred oak.","155":"High-altitude whiskey blending sweet caramel, light citrus peel, crisp rye spice, and smooth toasted oak. Easy, clean finish with gentle baking spice.","156":"Finished with Oregon oak for bright caramel, dried cherry, dark chocolate, and toasted spice. Smooth, rounded finish with lingering earthy oak.","157":"Charcoal-mellowed Tennessee whiskey showing salted caramel, crisp vanilla, dark cherry, and baking spice. Smooth, bold finish with subtle roasted nut and oak.","158":"Sweet caramel, honey, and ripe peach glide across a soft, wheated bourbon palate. Mellow, lightly oaked, and effortlessly smooth.","159":"Gentle wheated bourbon profile offering soft honey, burnt sugar, ripe peach, and toasted marshmallow. Smooth, mellow finish with light oak and delicate spice.","160":"Lightly peated Pacific Northwest single malt aged in Garry oak, weaving melted honey, dark chocolate, and lemon zest. Spicy finish with clove, caraway, and campfire toffee.","161":"Pacific Northwest single malt bursting with rich baking spice, dark chocolate, creamy vanilla, and toasted malt. Full-bodied finish with roasted grain and stone fruit.","162":"Allspice, butterscotch, orange peel, and bright herbal rye framed by sturdy oak. Big, bold, and richly spiced through a long finish.","163":"Estate rye blend showcasing orchard apple, bright mint, toasted oak, and lively rye grain spice. Clean, balanced finish with soft honey and cracked pepper.","164":"Warming home-blended rye featuring cinnamon toast, clover honey, fresh herbs, and bright citrus peel. Smooth, inviting finish with gentle toasted oak.","165":"Crackling black pepper, cocoa, and warm cinnamon balanced with maple sweetness. Zesty, dry, and lively.","166":"Toasted vanilla, baking spice, and bright orange zest over bold charred oak. Classic punchy warmth with a long honeyed kick.","167":"Cinnamon, clove, caramel apple, and fresh rye spice at full barrel strength. Deep, energetic, and richly textured.","168":"Bold 101-proof rye delivering baking spice, cracked black pepper, spearmint, and bright citrus peel. Assertive, dry finish with classic charred oak warmth.","169":"Toasted oak, rich caramel, and warm vanilla bean balanced with gentle baking spice and orchard fruit. Smooth, full-bodied, and warmly satisfying.","170":"Floral, botanical barrel-proof rye bursting with caramel apple, eucalyptus, fennel, and sweet black tea. Lush finish weaving licorice, lemon, mint, and toasted grain.","171":"Wheated high-plains bourbon showing floral honey, toffee, vanilla bean, and crisp cinnamon spice. Smooth, easygoing finish with light toasted oak.","172":"Classic Kentucky profile with honeyed caramel, vanilla, brown sugar, and gentle peppery oak. Clean, approachable finish with lingering warmth.","173":"Nine-week rum cask finish layers gingerbread, poached pear, toasted marshmallow, and molasses over bourbon oak. Long finish echoing clove, tobacco, and cocoa.","174":"Charred dark malt, campfire soot, and dark chocolate swirled with anise and pepper. Unapologetically smoky with a brisk, roasted finish.","175":"Cracked black pepper, espresso, and dark berry jam surging through intense peat smoke. Wild, muscular, and endlessly long.","176":"Brash peat smoke, pine resin, black pepper, and crisp sea salt balanced by light honey. Fiery, smoky, and vibrant.","177":"Citrus oil, coastal sea spray, vanilla pod, and a delicate curl of woodsmoke. Bright, waxy, and wonderfully maritime.","178":"Orchard pear, honeyed malt, and crisp citrus blossom with subtle toasted oak. Soft, sunlit, and smoothly balanced.","179":"Lowland single malt matured in bourbon and Californian red wine casks, pairing vanilla cream with red berries and stone fruit. Rich, mouth-coating finish with floral grass and crisp citrus.","180":"Super-heavily peated and matured in bourbon, wine, and Cognac casks for lemon meringue, lime zest, and tropical fruit. Viscous peat smoke finishes with maritime salt spray and embers.","181":"Sherried dried fruit, salted caramel, roasted nuts, and gentle sea spray. Creamy, maritime, and warmly spiced.","182":"Lush marzipan, dark orange marmalade, fondant cream, and silky aged oak. Opulent, smooth, and deeply refined.","183":"Rare old blend evoking dusty leather-bound books, honey, orchard fruit, dark chocolate, and beeswax. Delicate, contemplative finish where gentle antique peat emerges late.","184":"Grilled pineapple, toasted malt, clove, and a subtle savory spark of spice. Muscular, oily, and intriguingly bold.","185":"Seville orange peel, dark chocolate truffle, and toasted walnut over sherry oak. Rich, plush, and warming.","186":"Ripe plum, black cherry, sticky toffee, and roasted coffee bean. Decadent, velvety, and gently spiced.","187":"Fresh lemon zest, honeyed cereal, vanilla wafer, and crisp toasted oak. Bright, malty, and cleanly sweet.","188":"Explosive Christmas cake, dark sherry fruit, toffee, and warming clove spice. Full-bodied, rich, and intensely rewarding.","189":"Baked apple, sweet pear, golden honey, and delicate almond blossom. Silky, bright, and impeccably clean.","190":"Crisp pear, citrus candy, and soft vanilla cream over gentle malt. Fresh, smooth, and easy to enjoy.","191":"Honeyed peach, toasted vanilla, and lively orchard spice at full cask strength. Vibrant, warming, and richly malty.","192":"Heather honey, baked orange, aromatic peat smoke, and soft sherry spice. Iconic island balance from nose to finish.","193":"Rich charred cinnamon, warm vanilla sponge, grilled pineapple, and gentle smoke. Textured, lush, and deeply rewarding.","194":"Dark cherry, bittersweet chocolate, heather honey, and delicate woodsmoke. Harmonious, supple, and luxuriously long.","195":"Sun-dried mango, dark toffee, aromatic spice, and wispy seaside peat. Complex, mature, and remarkably poised.","196":"Sixteen-year Orkney malt finished in Rioja red wine casks, uniting roasted red berries, blood orange, and vanilla. Soft heather peat lingers beside dry red wine tannins.","197":"Higher-peated Orcadian expression opening with green apple, ripening lemon, and creamy vanilla. Preserved ginger and licorice ride waves of aromatic heather smoke.","198":"Single-barrel Islay intensity pairing campfire ash and iodine brine with sweet vanilla oak and lemon zest. Long, smoky finish deepened by bold barrel spice.","199":"Creamy honey, poached pear, vanilla fudge, and a faint whisper of smoke. Smooth, celebratory, and lightly spiced.","200":"Crisp malt, cedar wood, orchard fruit, and balanced wisps of island peat. Rich, layered blended-malt depth.","201":"Zesty spice, sweet malt, cracked pepper, and a brisk curl of smoke. Bright, energetic, and classic.","202":"Medicinal peat smoke, sea brine, toasted oak, and a touch of dried red fruit. Approachably smoky with gentle sweetness.","203":"Sun-dried raisin, Seville orange, rich butterscotch, and warm cinnamon oak. Velvety, classic sherry-cask elegance.","204":"Decadent ginger cake, dark vanilla, and spiced orange peel at high proof. Intense, lush, and warmly lingering.","205":"Warm meadow hay, crisp honeyed barley, citrus zest, and delicate vanilla oak. Floral, gentle, and refined.","206":"Roasted espresso bean, tiramisu, dark chocolate, and sweet spiced oak. Rich, aromatic, and smoothly bitter-sweet.","207":"Bittersweet cocoa, dark truffle, honeyed fig, and warm cinnamon wood. Plush, velvety, and indulgent.","208":"Deep raisin, dark chocolate, polished antique oak, and rich baking spice. Opulent, full-bodied, and extraordinarily smooth.","209":"Malty vanilla, honeyed orange peel, butterscotch, and soft baking spice. Friendly, creamy, and delightfully balanced.","210":"Lively blended malt of 16 single malts featuring malted milk biscuit, crisp apple, barley sugar, and orange peel. Punchy, warming finish with a faint curl of earthy smoke.","211":"Crisp green apple, fresh mint, pine forest, and a delicate whisper of smoke. Refreshingly bright, clean, and poetic.","212":"Centennial edition echoes bright green apple, pine forest, and fresh mint with heightened silkiness and delicate smoke. Crisp, poetic finish balancing herbal lift and gentle oak.","213":"Delicate floral release highlighting ripe pear, white chocolate, honey, and candied orange peel. Effortlessly silky finish kissed by subtle Mizunara sandalwood.","214":"Ripe pear, white chocolate, candied orange peel, and subtle Mizunara sandalwood. Effortlessly silky and exquisitely balanced.","215":"Honeyed citrus, toasted brioche, crisp orchard fruit, and soft pepper spice. Lively, intricate, and wonderfully balanced.","216":"Baked apple, salted caramel, light cocoa, and delicate wisps of peat smoke. Supple, harmonious, and gently warming.","217":"Sweet vanilla, subtle tropical fruit, crisp spice, and light smoky depth blending five whisky traditions. Smooth, bright, and versatile.","218":"Green apple, fresh basil, honey, and delicate grapefruit zest with white pepper. Crisp, light, and effortlessly refreshing.","219":"Bolder, richer Toki expression blending baked apple, butterscotch, toasted oak, and warm spice. Finishes with white pepper, ginger, and a lingering wisp of campfire smoke.","220":"Candied peach, honey, sweet orange, and signature Mizunara incense oak. Luminous, supple, and deeply graceful.","221":"Porter cask-finished single malt delivering toffee apple, dark chocolate orange, mandarin, and cocoa. Long, spicy finish with toasted oak, treacle, and roasted coffee.","222":"Ripe orchard fruit, toasted vanilla, lemon zest, and warm honeyed spice. Smooth, bright, and distinctly Irish.","223":"Creamy fudge, toasted almond, sherry fruit, and warm vanilla oak. Velvety, mellow, and impeccably aged.","224":"Rich butterscotch, toasted coconut, baked apple, and warm charred-oak spice. Smooth, full, and comforting.","225":"Crisp citrus hops, green apple, and sweet malt folded over classic smooth Irish whiskey. Playful, bright, and easy.","226":"Cask-strength baked pineapple, dark cherry, clove oil, and honeyed pot-still spice. Vibrant, rich, and electrifying.","227":"Bordeaux red wine cask finish layers ripe raspberry, blackberry, and dark grape over crisp orchard apple and vanilla. Dry French oak tannins linger with clove and nutmeg.","228":"Stewed plum, dark berry, toasted walnut, and lush wine-cask spice. Full-bodied, luxurious, and deeply memorable.","229":"Honeyed apricot, crème brûlée, toasted almond, and gentle pot-still spice. Silky, rich, and sunlit.","230":"Soft vanilla, toasted grain, light honey, and gentle oak warmth. Clean, smooth, and approachable.","231":"Ripe fig, poached pear, toasted hazelnut, and velvety sherry-drenched pot-still spice. Sumptuous, deep, and extraordinarily long.","232":"Caramel, toasted oak, dried fruit, and subtle baking spice with silky smoothness. Warm, balanced, and inviting.","233":"Ripe mango, baked apple, sweet vanilla, and layered cask spice. Lush, silky, and generously fruity.","234":"Light orchard apple, honey, soft malt, and gentle vanilla warmth. Crisp, smooth, and classic.","235":"Ten-year sherry cask finish packed with juicy raisins, apple, cherry, dates, and toasted walnut. Decadent, spicy finish echoing tarte tatin, cinnamon, and old oak.","236":"Honeyed citrus, crisp pear, delicate malt, and soft floral notes. Bright, clean, and elegant.","237":"Honeyed barley, crisp orchard apple, toasted vanilla, and silky pot-still spice. Smooth, bright, and effortlessly approachable.","238":"Baked apple, ginger spice, butterscotch, and velvety pot-still honey. Smooth, lively, and charming.","239":"Sweet cooked agave, vanilla bean, cinnamon, and soft honeyed oak. Smooth, rounded, and easy-sipping.","240":"Red wine-kissed dark berry, caramel, toasted oak, and warm vanilla. Silky, lush, and subtly fruity.","241":"Crisp agave, bright strawberry hints from red wine barrels, and soft citrus. Fresh, playful, and smooth.","242":"Poached pear, toasted almond, dark cacao, and delicate oak spice. Refined, silky, and deeply balanced.","243":"Silky floral pear, bright citrus, sweet agave, and crisp minerality. Remarkably smooth and ultra-clean.","244":"Sweet roasted agave, honeyed vanilla, soft baking spice, and silky Mizunara-tinged oak. Polished, warm, and crisp.","245":"Toasted vanilla, sweet caramel, cooked agave, and gentle oak spice. Plush, rounded, and smoothly sweet.","246":"Crisp roasted agave, white pepper, bright lime zest, and clean mineral freshness. Pure and lively.","247":"Single-barrel reposado deepens roasted agave, toasted almond, and warm cinnamon with olive-brine minerality. Authentic, expressive finish enriched by extra oak spice.","248":"Sweet agave, warm vanilla, soft oak, and light pepper spice. Clean, approachable, and smooth.","249":"Bright fresh agave, crisp citrus peel, green pear, and subtle black pepper. Refreshingly clean and vibrant.","250":"Dried fruit, nutty sherry sweetness, roasted agave, and warm spice. Rich, velvety, and distinct.","251":"Sweet baked agave, fresh lime citrus, green apple, and delicate white pepper. Clean, balanced, and crisp.","252":"Rich dark chocolate, dried fig, butterscotch, and toasted oak wrapped around sweet agave. Lush, warm, and lingering.","253":"Earthy roasted agave, warm baking spice, light honey, and gentle citrus. Rustic, smooth, and deeply authentic.","254":"Bright raw agave, crisp herbs, cracked white pepper, and fresh mineral finish. Clean, vibrant, and expressive.","255":"Complex cooked agave, dried apricot, dark honey, toasted oak, and bright spice. Pure terroir-driven elegance.","256":"Earthy roasted maguey, wet slate, bright citrus peel, and warm campfire smoke. Wild, textured, and dry.","257":"Soft tamarind, gentle woodsmoke, sweet mango, and crisp mineral pepper. Approachable, silky, and balanced.","258":"Rich clay-pot minerality, ripe tropical fruit, floral herbs, and warm savory smoke. Deep, vibrant, and unforgettable.","259":"Crisp green apple, gentle woodsmoke, ripe mango, and smooth mineral spice. Balanced, bright, and welcoming.","260":"Wild herbal agave, ripe citrus, damp earth, and layered mineral smoke. Bold, complex, and deeply artisanal.","261":"Roasted agave, crisp grapefruit peel, white pepper, and clean savory smoke. Vibrant, pure, and structured.","262":"Lush tropical fruit, sweet roasted earth, soft spice, and refined woodsmoke. Aromatic, silky, and expressive.","263":"Fresh green herbs, crisp citrus, subtle earth, and soft clean smoke. Bright, dry, and cleanly balanced.","264":"Sweet cooked agave, citrus blossom, soft black pepper, and gentle hearth smoke. Smooth, versatile, and crisp.","265":"Damp pine, sweet agave, green chile, and crisp woodsmoke balanced with bright minerality. Focused, dry, and lively.","266":"Vibrant wild herbs, sweet citrus, chalky mineral depth, and delicate floral smoke. Rare, haunting, and electric.","267":"Ripe pineapple, green herbs, crisp citrus, and light approachable smoke. Fresh, smooth, and bright.","268":"Bright pear, sweet agave, fresh floral notes, and gentle whisper of smoke. Clean, soft, and modern.","269":"Honeyed vanilla, toasted oak, dried apricot, and gentle clove spice. Smooth, bright, and easy-drinking.","270":"Crisp almond, light vanilla, citrus zest, and clean sugarcane freshness. Light, dry, and endlessly crisp.","271":"Toasted coconut, brown sugar, baking spice, and warm tropical oak. Rich, sunny, and smoothly structured.","272":"Bright tropical fruit, dark caramel, lively spice, and crisp oak warmth. Vibrant, flavorful, and dry.","273":"Dark toffee, ripe raisin, vanilla pod, and warm toasted oak. Lush, gently sweet, and velvety smooth.","274":"Deep dark molasses, burnt caramel, brown spice, and rich coffee notes. Bold, full-bodied, and warming.","275":"Toasted pineapple, vanilla bean, brown sugar, and warm oak spice. Smooth, tropical, and impeccably balanced.","276":"Candied orange peel, marzipan, golden honey, and warm spiced vanilla. Lush, citrus-forward, and silky.","277":"Silky winter wheat, subtle macadamia nut, white chocolate, and a faint spice finish. Ultra-smooth and remarkably pure.","278":"Bright California juniper, wild lime, coastal sea kelp, and subtle almond creaminess. Crisp, breezy, and fresh.","279":"Crisp citrus zest, fresh honeyed grain, and clean silky minerality. Sharp, bright, and impeccably smooth.","280":"Ultra-clean, crisp neutral grain with faint mineral freshness and a snappy dry finish. Smooth and refreshing.","281":"Rich malted barley, crisp juniper, warm baking spice, and gentle citrus peel. Supple, savory, and classic.","282":"Fragrant elderflower blossom, delicate rose petal, crisp juniper, and bright citrus. Floral, graceful, and refreshing.","283":"Crisp coastal botanicals, sea-salt air, bright citrus, and refreshing cucumber juniper. Breezy, clean, and invigorating.","284":"Ripe baked apple, toasted oak, warm cinnamon, and gentle vanilla sweetness. Rustic, crisp, and classic.","285":"Ripe dark berry, soft wine tannin, bright juniper, and subtle citrus peel. Elegant, aromatic, and smooth.","286":"Zesty sun-dried lemon peel, sweet vanilla, crisp juniper, and refreshing citrus oil. Bright, tangy, and lively.","287":"Lush California meadow herbs, wild fennel, bright citrus, and balanced juniper. Fresh, vibrant, and expressive.","288":"Bright cucumber, crisp lavender, warm sage, and zesty lemon juniper. Botanical, silky, and refreshing.","289":"Barrel-rested warm vanilla, toasted oak, soft citrus peel, and gentle juniper spice. Smooth, golden, and layered.","290":"Crisp grapefruit zest, wild juniper, fresh lavender, and subtle anise. Bright, clean, and aromatic.","291":"Earthy toasted tea leaf, bright citrus, subtle spice, and crisp juniper. Distinctive, smooth, and refreshing."};
+
+  const SPIRITS = RAW_SPIRITS.map(r => ({
+    id: r[0],
+    cat: r[1],
+    name: r[2],
+    qty: r[3],
+    price: r[4],
+    rem: r[5]
+  }));
+
+  const CATEGORIES = ["All", "Whiskey", "Scotch", "Japanese", "Irish", "Tequila", "Mezcal", "Rum", "Vodka", "Misc."];
+
+  // Category visual palette: solid flat back-face color, ambient gradient, bottle glass & liquid hues
+  const CAT_THEME = {
+    "Whiskey": {
+      back: "#4a2711",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(196,112,38,0.34), rgba(24,18,14,0.92) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(212,135,54,0.28), rgba(249,243,235,0.98) 76%)",
+      glass: "#d89a56",
+      liquid: "#a64c12",
+      liquidTop: "#d97c2b",
+      cap: "#2b1c12",
+      shape: "bourbon"
+    },
+    "Scotch": {
+      back: "#3f3011",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(196,154,58,0.32), rgba(21,19,14,0.92) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(208,166,64,0.28), rgba(249,246,236,0.98) 76%)",
+      glass: "#e2c374",
+      liquid: "#b87c1e",
+      liquidTop: "#e3af46",
+      cap: "#1e1c16",
+      shape: "scotch"
+    },
+    "Japanese": {
+      back: "#2f2a22",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(210,188,130,0.26), rgba(18,17,15,0.94) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(210,188,130,0.28), rgba(248,247,242,0.98) 76%)",
+      glass: "#e6d8aa",
+      liquid: "#c9a44c",
+      liquidTop: "#e6cc7a",
+      cap: "#1a1917",
+      shape: "japanese"
+    },
+    "Irish": {
+      back: "#173d28",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(36,150,82,0.32), rgba(13,22,16,0.94) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(44,158,88,0.24), rgba(238,247,241,0.98) 76%)",
+      glass: "#499c66",
+      liquid: "#1c6b3a",
+      liquidTop: "#3d9a5f",
+      cap: "#16261d",
+      shape: "irish"
+    },
+    "Tequila": {
+      back: "#283842",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(162,202,216,0.26), rgba(15,20,23,0.94) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(132,178,196,0.25), rgba(240,246,248,0.98) 76%)",
+      glass: "#cfe3ea",
+      liquid: "#b8ccd2",
+      liquidTop: "#dfeff4",
+      cap: "#3d2f22",
+      shape: "tequila"
+    },
+    "Mezcal": {
+      back: "#2b3828",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(132,158,108,0.30), rgba(16,20,15,0.94) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(124,152,98,0.24), rgba(242,246,239,0.98) 76%)",
+      glass: "#a2b58e",
+      liquid: "#6c7f5b",
+      liquidTop: "#9ab087",
+      cap: "#3a2a1c",
+      shape: "mezcal"
+    },
+    "Rum": {
+      back: "#4b2218",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(186,78,44,0.34), rgba(24,15,13,0.94) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(196,92,56,0.24), rgba(249,241,238,0.98) 76%)",
+      glass: "#d48464",
+      liquid: "#8c2c12",
+      liquidTop: "#c9532b",
+      cap: "#241410",
+      shape: "rum"
+    },
+    "Vodka": {
+      back: "#1e3247",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(130,180,224,0.28), rgba(13,18,24,0.94) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(110,164,214,0.24), rgba(239,245,250,0.98) 76%)",
+      glass: "#d6e6f5",
+      liquid: "#b6d2eb",
+      liquidTop: "#e3f1fc",
+      cap: "#263645",
+      shape: "vodka"
+    },
+    "Misc.": {
+      back: "#1e3e3d",
+      bgDark: "radial-gradient(circle at 50% 34%, rgba(74,174,166,0.30), rgba(13,22,22,0.94) 76%)",
+      bgLight: "radial-gradient(circle at 50% 34%, rgba(68,166,158,0.22), rgba(238,247,246,0.98) 76%)",
+      glass: "#9ad4ce",
+      liquid: "#44a097",
+      liquidTop: "#85cfc7",
+      cap: "#172b2a",
+      shape: "misc"
+    }
+  };
+
+  function isReposadoOrAnejo(item) {
+    const n = item.name.toLowerCase();
+    return item.cat === "Tequila" && (n.includes("repo") || n.includes("anejo") || n.includes("añejo") || n.includes("joven") || n.includes("sherry"));
+  }
+
+  function getItemPalette(item) {
+    const base = CAT_THEME[item.cat] || CAT_THEME["Whiskey"];
+    if (isReposadoOrAnejo(item)) {
+      const dark = item.name.toLowerCase().includes("extra anejo");
+      return {
+        ...base,
+        glass: dark ? "#d8a866" : "#e5cf93",
+        liquid: dark ? "#a8661d" : "#c79a43",
+        liquidTop: dark ? "#d68c32" : "#e6c36d"
+      };
+    }
+    return base;
+  }
+
+  // Distinct crisp minimalist SVG bottle silhouette per category
+  function makeBottleSVG(item) {
+    const p = getItemPalette(item);
+    const shortLabel = item.cat === "Misc." ? "BOTANICAL" : item.cat.toUpperCase();
+    const numStr = "#" + item.id;
+    const isDark = state.theme === "dark";
+    const lblBg = isDark ? "rgba(250,250,247,0.92)" : "rgba(255,255,255,0.95)";
+    const lblInk = "#171c18";
+    const lblAccent = p.back;
+    const rim = isDark ? "rgba(255,255,255,0.24)" : "rgba(0,0,0,0.16)";
+
+    // Bottle outer paths & label geometry per silhouette style
+    let bodyPath = "", liquidPath = "", capRect = "", labelY = 178, labelH = 74, labelX = 56, labelW = 88;
+
+    switch (p.shape) {
+      case "bourbon": // Classic rounded-shoulder bourbon bottle
+        capRect = `<rect x="83" y="20" width="34" height="22" rx="4" fill="${p.cap}"/><rect x="81" y="38" width="38" height="7" rx="2" fill="${p.cap}" opacity="0.88"/>`;
+        bodyPath = `M83 44 L83 90 C83 114 48 122 48 152 L48 286 C48 296 56 304 66 304 L134 304 C144 304 152 296 152 286 L152 152 C152 122 117 114 117 90 L117 44 Z`;
+        liquidPath = `M53 158 C53 142 68 134 100 134 C132 134 147 142 147 158 L147 284 C147 291 141 297 134 297 L66 297 C59 297 53 291 53 284 Z`;
+        labelX = 55; labelW = 90; labelY = 178; labelH = 78;
+        break;
+      case "scotch": // Tall tapered single-malt scotch bottle
+        capRect = `<rect x="85" y="16" width="30" height="20" rx="3" fill="${p.cap}"/><rect x="82" y="33" width="36" height="6" rx="2" fill="${p.cap}" opacity="0.85"/>`;
+        bodyPath = `M85 38 L85 102 C85 124 54 134 54 160 L54 288 C54 298 61 304 70 304 L130 304 C139 304 146 298 146 288 L146 160 C146 134 115 124 115 102 L115 38 Z`;
+        liquidPath = `M59 166 C59 148 74 140 100 140 C126 140 141 148 141 166 L141 285 C141 292 136 297 129 297 L71 297 C64 297 59 292 59 285 Z`;
+        labelX = 60; labelW = 80; labelY = 182; labelH = 74;
+        break;
+      case "japanese": // Slender refined decanter
+        capRect = `<rect x="86" y="20" width="28" height="24" rx="2" fill="${p.cap}"/>`;
+        bodyPath = `M86 43 L86 96 L56 130 L56 286 C56 296 63 304 73 304 L127 304 C137 304 144 296 144 286 L144 130 L114 96 L114 43 Z`;
+        liquidPath = `M61 154 L139 154 L139 284 C139 291 133 297 126 297 L74 297 C67 297 61 291 61 284 Z`;
+        labelX = 63; labelW = 74; labelY = 176; labelH = 82;
+        break;
+      case "irish": // Classic tall green glass bottle
+        capRect = `<rect x="85" y="14" width="30" height="26" rx="3" fill="${p.cap}"/>`;
+        bodyPath = `M85 38 L85 112 C85 130 58 136 58 158 L58 290 C58 298 64 304 72 304 L128 304 C136 304 142 298 142 290 L142 158 C142 136 115 130 115 112 L115 38 Z`;
+        liquidPath = `M63 162 C63 148 76 142 100 142 C124 142 137 148 137 162 L137 287 C137 293 132 298 126 298 L74 298 C68 298 63 293 63 287 Z`;
+        labelX = 64; labelW = 72; labelY = 180; labelH = 74;
+        break;
+      case "tequila": // Broad modern agave decanter with stopper
+        capRect = `<rect x="78" y="34" width="44" height="22" rx="6" fill="${p.cap}"/><rect x="84" y="53" width="32" height="6" rx="2" fill="${p.cap}" opacity="0.8"/>`;
+        bodyPath = `M84 58 L84 86 C84 102 44 108 44 142 L44 282 C44 295 54 304 67 304 L133 304 C146 304 156 295 156 282 L156 142 C156 108 116 102 116 86 L116 58 Z`;
+        liquidPath = `M50 156 L150 156 L150 280 C150 290 142 297 132 297 L68 297 C58 297 50 290 50 280 Z`;
+        labelX = 53; labelW = 94; labelY = 186; labelH = 68;
+        break;
+      case "mezcal": // Artisanal round-belly bottle
+        capRect = `<rect x="82" y="28" width="36" height="20" rx="4" fill="${p.cap}"/>`;
+        bodyPath = `M82 47 L82 94 C82 116 46 128 46 184 L46 284 C46 296 55 304 66 304 L134 304 C145 304 154 296 154 284 L154 184 C154 128 118 116 118 94 L118 47 Z`;
+        liquidPath = `M52 174 C52 152 72 142 100 142 C128 142 148 152 148 174 L148 282 C148 290 141 297 133 297 L67 297 C59 297 52 290 52 282 Z`;
+        labelX = 54; labelW = 92; labelY = 184; labelH = 74;
+        break;
+      case "rum": // Stubby broad-shouldered aged rum bottle
+        capRect = `<rect x="80" y="34" width="40" height="20" rx="5" fill="${p.cap}"/>`;
+        bodyPath = `M80 52 L80 96 C80 116 46 122 46 154 L46 282 C46 295 56 304 68 304 L132 304 C144 304 154 295 154 282 L154 154 C154 122 120 116 120 96 L120 52 Z`;
+        liquidPath = `M52 162 C52 144 70 136 100 136 C130 136 148 144 148 162 L148 280 C148 290 140 297 131 297 L69 297 C60 297 52 290 52 280 Z`;
+        labelX = 54; labelW = 92; labelY = 182; labelH = 72;
+        break;
+      case "vodka": // Tall crisp straight cylinder
+        capRect = `<rect x="83" y="14" width="34" height="22" rx="3" fill="${p.cap}"/>`;
+        bodyPath = `M83 34 L83 84 C83 100 62 108 62 128 L62 290 C62 298 68 304 76 304 L124 304 C132 304 138 298 138 290 L138 128 C138 108 117 100 117 84 L117 34 Z`;
+        liquidPath = `M67 134 L133 134 L133 288 C133 293 129 298 123 298 L77 298 C71 298 67 293 67 288 Z`;
+        labelX = 67; labelW = 66; labelY = 172; labelH = 82;
+        break;
+      default: // Apothecary gin / misc bottle
+        capRect = `<rect x="81" y="28" width="38" height="22" rx="4" fill="${p.cap}"/>`;
+        bodyPath = `M81 48 L81 96 C81 114 50 118 50 144 L50 284 C50 295 59 304 70 304 L130 304 C141 304 150 295 150 284 L150 144 C150 118 119 114 119 96 L119 48 Z`;
+        liquidPath = `M55 156 L145 156 L145 282 C145 290 138 297 129 297 L71 297 C62 297 55 290 55 282 Z`;
+        labelX = 57; labelW = 86; labelY = 178; labelH = 76;
+    }
+
+    const brandLine = item.name.split(" ").slice(0, 2).join(" ").toUpperCase();
+    const trimmedBrand = brandLine.length > 13 ? brandLine.slice(0, 12) + "…" : brandLine;
+
+    return `<svg viewBox="0 0 200 320" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <defs>
+        <linearGradient id="liq-${item.id}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${p.liquidTop}" stop-opacity="0.92"/>
+          <stop offset="100%" stop-color="${p.liquid}" stop-opacity="0.98"/>
+        </linearGradient>
+        <linearGradient id="shn-${item.id}" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+          <stop offset="22%" stop-color="#ffffff" stop-opacity="0.06"/>
+          <stop offset="78%" stop-color="#000000" stop-opacity="0"/>
+          <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
+        </linearGradient>
+      </defs>
+      ${capRect}
+      <path d="${bodyPath}" fill="${p.glass}" fill-opacity="0.34" stroke="${rim}" stroke-width="1.5"/>
+      <path d="${liquidPath}" fill="url(#liq-${item.id})"/>
+      <path d="${bodyPath}" fill="url(#shn-${item.id})"/>
+      <rect x="${labelX}" y="${labelY}" width="${labelW}" height="${labelH}" rx="4" fill="${lblBg}"/>
+      <rect x="${labelX + 5}" y="${labelY + 5}" width="${labelW - 10}" height="${labelH - 10}" rx="2" fill="none" stroke="${lblAccent}" stroke-opacity="0.35" stroke-width="0.9"/>
+      <text x="100" y="${labelY + 23}" text-anchor="middle" font-size="7.4" font-weight="700" letter-spacing="1.4" fill="${lblAccent}" font-family="-apple-system,BlinkMacSystemFont,sans-serif">${escapeXML(shortLabel)}</text>
+      <text x="100" y="${labelY + 42}" text-anchor="middle" font-size="8.6" font-weight="800" letter-spacing="0.2" fill="${lblInk}" font-family="-apple-system,BlinkMacSystemFont,sans-serif">${escapeXML(trimmedBrand)}</text>
+      <line x1="78" y1="${labelY + 50}" x2="122" y2="${labelY + 50}" stroke="${lblAccent}" stroke-opacity="0.45" stroke-width="0.9"/>
+      <text x="100" y="${labelY + 62}" text-anchor="middle" font-size="7" font-weight="600" letter-spacing="0.8" fill="#6b726d" font-family="-apple-system,BlinkMacSystemFont,sans-serif">${numStr}</text>
+    </svg>`;
+  }
+
+  function escapeXML(str) {
+    return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function formatPrice(p) {
+    return "$" + (Number.isInteger(p) ? p.toFixed(0) : p.toFixed(2));
+  }
+
+  // ==================== STORAGE ====================
+  function lsGet(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+  function lsSet(key, val) {
+    try {
+      localStorage.setItem(key, val);
+    } catch (e) {}
+  }
+
+  let imgCache = {};
+  try {
+    const raw = lsGet("hs_img_cache_v1", "{}");
+    imgCache = JSON.parse(raw) || {};
+  } catch (e) {
+    imgCache = {};
+  }
+  function saveImgCache() {
+    lsSet("hs_img_cache_v1", JSON.stringify(imgCache));
+  }
+  function getPhotoUrl(id) {
+    const key = String(id);
+    if (PREBAKED_PHOTOS[key]) return PREBAKED_PHOTOS[key];
+    return imgCache[key] || "";
+  }
+  function hasPhotoEntry(id) {
+    const key = String(id);
+    return Boolean(PREBAKED_PHOTOS[key]) || Object.prototype.hasOwnProperty.call(imgCache, key);
+  }
+
+  // ==================== STATE ====================
+  const state = {
+    theme: lsGet("hs_theme", "dark"),
+    mode: "stack", // "stack" | "grid" | "list"
+    lastBrowseMode: "grid",
+    toolbarOpen: false,
+    inStockOnly: lsGet("hs_instock", "1") !== "0",
+    category: "All",
+    query: "",
+    stackIndex: 0,
+    topFlipped: false
+  };
+
+  function applyTheme(theme) {
+    state.theme = theme === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", state.theme);
+    const meta = document.getElementById("theme-color-meta");
+    if (meta) meta.setAttribute("content", state.theme === "light" ? "#1b8f42" : "#1e9e49");
+    document.getElementById("icon-sun").style.display = state.theme === "dark" ? "block" : "none";
+    document.getElementById("icon-moon").style.display = state.theme === "light" ? "block" : "none";
+    lsSet("hs_theme", state.theme);
+  }
+
+  // Filter helpers
+  function getFiltered() {
+    const q = state.query.trim().toLowerCase();
+    return SPIRITS.filter(item => {
+      if (state.inStockOnly && item.rem <= 0) return false;
+      if (state.category !== "All" && item.cat !== state.category) return false;
+      if (q) {
+        const hay = (item.name + " " + item.cat + " #" + item.id).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  // ==================== IMAGE LOOKUP (WIKIMEDIA + OPEN FOOD FACTS) ====================
+  const inflightImg = new Set();
+
+  function cleanSearchTerm(name) {
+    return name
+      .replace(/Single Barrel Pick/gi, "")
+      .replace(/#\d+/g, "")
+      .replace(/\b(750|375|1\s*L)\b/gi, "")
+      .replace(/Signed by .*/i, "")
+      .replace(/\(.*?\)/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function isBadWikiTitle(title) {
+    const t = title.toLowerCase();
+    return /(distillery|building|interior|warehouse|barrel room|tour|map|logo|sign|portrait|person|bar\b|shelf|rack|cask\b|hand bottling|museum|factory|estate)/i.test(t);
+  }
+
+  function isRelevantTitle(title, itemName) {
+    const t = title.toLowerCase();
+    if (isBadWikiTitle(t)) return false;
+    const words = cleanSearchTerm(itemName)
+      .toLowerCase()
+      .split(/[^a-z0-9]+/)
+      .filter(w => w.length >= 4 && !["year", "single", "barrel", "pick", "small", "batch", "reserve", "bourbon", "whiskey", "whisky", "scotch", "straight", "proof", "limited", "edition", "reposado", "blanco", "anejo", "joven", "espadin", "extra"].includes(w));
+    if (!words.length) return false;
+    return words.some(w => t.includes(w));
+  }
+
+  async function fetchBottleImage(item) {
+    const key = String(item.id);
+    if (Object.prototype.hasOwnProperty.call(imgCache, key)) return imgCache[key];
+    if (inflightImg.has(key)) return null;
+    // Skip ultra-rare single-barrel picks from noisy lookups so silhouettes stay crisp
+    inflightImg.add(key);
+
+    const term = cleanSearchTerm(item.name);
+    let foundUrl = "";
+
+    // 1. Wikimedia Commons API (CORS-enabled via origin=*)
+    try {
+      const q = encodeURIComponent(term + " bottle");
+      const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrlimit=4&gsrsearch=${q}&prop=imageinfo&iiprop=url|mime&iiurlwidth=640&format=json&origin=*`;
+      const res = await fetch(url, { method: "GET" });
+      if (res.ok) {
+        const data = await res.json();
+        const pages = data && data.query && data.query.pages ? Object.values(data.query.pages) : [];
+        for (const p of pages) {
+          const info = p.imageinfo && p.imageinfo[0];
+          if (!info || !info.mime || !info.mime.startsWith("image/jpeg") && !info.mime.startsWith("image/png")) continue;
+          if (!isRelevantTitle(p.title || "", item.name)) continue;
+          foundUrl = info.thumburl || info.url || "";
+          if (foundUrl) break;
+        }
+      }
+    } catch (e) {}
+
+    // 2. Open Food Facts fallback if not found
+    if (!foundUrl) {
+      try {
+        const q = encodeURIComponent(term);
+        const url = `https://world.openfoodfacts.org/cgi/search.pl?search_terms=${q}&search_simple=1&action=process&json=1&page_size=4&fields=product_name,image_front_url,image_url`;
+        const res = await fetch(url, { method: "GET" });
+        if (res.ok) {
+          const data = await res.json();
+          const prods = Array.isArray(data.products) ? data.products : [];
+          for (const prod of prods) {
+            const pname = (prod.product_name || "").trim();
+            if (!pname || !isRelevantTitle(pname, item.name)) continue;
+            const img = prod.image_front_url || prod.image_url || "";
+            if (img.startsWith("https://")) {
+              foundUrl = img;
+              break;
+            }
+          }
+        }
+      } catch (e) {}
+    }
+
+    imgCache[key] = foundUrl; // "" marks verified miss
+    saveImgCache();
+    inflightImg.delete(key);
+
+    if (foundUrl) {
+      applyPhotoToDOM(item.id, foundUrl);
+    }
+    return foundUrl;
+  }
+
+  function applyPhotoToDOM(id, url) {
+    if (!url) return;
+    document.querySelectorAll(`[data-spirit-id="${id}"] .card-photo`).forEach(img => {
+      if (img.dataset.srcLoaded === url) return;
+      img.dataset.srcLoaded = url;
+      img.onload = () => {
+        img.classList.add("loaded");
+        const wrap = img.closest(".card-visual");
+        if (wrap) wrap.classList.add("has-photo");
+      };
+      img.onerror = () => {
+        img.classList.remove("loaded");
+        const wrap = img.closest(".card-visual");
+        if (wrap) wrap.classList.remove("has-photo");
+      };
+      img.src = url;
+    });
+  }
+
+  // ==================== STACK RENDERING & PHYSICS ====================
+  const stackStage = document.getElementById("stack-stage");
+  const flyLayer = document.getElementById("fly-layer");
+  let activeDrag = null;
+
+  function buildFrontInnerHTML(item) {
+    const pal = getItemPalette(item);
+    const bgStyle = state.theme === "dark" ? pal.bgDark : pal.bgLight;
+    const cachedUrl = getPhotoUrl(item.id);
+    const sold = item.rem === 0;
+    const stockText = sold ? "Sold Out" : `${item.rem} left`;
+    const stockClass = sold ? "card-stock-pill sold" : "card-stock-pill";
+    const photoHTML = cachedUrl
+      ? `<div class="card-photo-frame"><img class="card-photo loaded" referrerpolicy="no-referrer" alt="${escapeXML(item.name)}" src="${escapeXML(cachedUrl)}" data-src-loaded="${escapeXML(cachedUrl)}"></div>`
+      : `<div class="card-photo-frame"><img class="card-photo" referrerpolicy="no-referrer" alt="${escapeXML(item.name)}"></div>`;
+
+    return `
+      <div class="face-front-inner">
+        <div class="card-visual${cachedUrl ? " has-photo" : ""}" style="background:${bgStyle}">
+          <div class="card-visual-bg" style="background:${bgStyle}"></div>
+          ${photoHTML}
+          <div class="bottle-svg-wrap">${makeBottleSVG(item)}</div>
+        </div>
+        <div class="card-front-scrim"></div>
+        <div class="card-front-meta">
+          <div class="card-front-name">${escapeXML(item.name)}</div>
+          <div class="card-front-sub">
+            <span class="card-price">${formatPrice(item.price)}</span>
+            <span class="${stockClass}">${stockText}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function buildBackInnerHTML(item) {
+    const pal = getItemPalette(item);
+    const note = TASTING_NOTES[String(item.id)] || "Balanced, smooth, and expressive with clean lingering warmth.";
+    return `
+      <div class="face-back-inner" style="background:${pal.back}">
+        <p class="back-tasting-note">${escapeXML(note)}</p>
+      </div>
+    `;
+  }
+
+  function buildCardMarkup(item) {
+    return `
+      <div class="flip-stage">
+        <div class="card-flipper" data-spirit-id="${item.id}" data-showing="front">
+          <div class="card-face card-face-a">${buildFrontInnerHTML(item)}</div>
+          <div class="card-face card-face-b">${buildBackInnerHTML(item)}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderStack() {
+    const list = getFiltered();
+    stackStage.innerHTML = "";
+    state.topFlipped = false;
+
+    if (!list.length) {
+      stackStage.innerHTML = `
+        <div class="stack-empty">
+          <h2>No matching bottles</h2>
+          <p>Try clearing your search or including sold-out items.</p>
+          <button class="btn-pill" id="btn-reset-filters">Show All In Stock</button>
+        </div>
+      `;
+      const rb = document.getElementById("btn-reset-filters");
+      if (rb) {
+        rb.addEventListener("click", () => {
+          state.query = "";
+          state.category = "All";
+          state.inStockOnly = true;
+          state.stackIndex = 0;
+          syncFilterUI();
+          renderStack();
+        });
+      }
+      return;
+    }
+
+    if (state.stackIndex >= list.length || state.stackIndex < 0) {
+      state.stackIndex = 0;
+    }
+
+    const depthCount = Math.min(3, list.length);
+    for (let d = depthCount - 1; d >= 0; d--) {
+      const idx = (state.stackIndex + d) % list.length;
+      const item = list[idx];
+      const slot = document.createElement("div");
+      slot.className = "card-slot";
+      slot.dataset.depth = String(d);
+      slot.dataset.idx = String(idx);
+      slot.innerHTML = buildCardMarkup(item);
+
+      // Hook pre-baked / cached photo onload & graceful silhouette fallback
+      const img = slot.querySelector(".card-photo");
+      if (img && img.getAttribute("src")) {
+        img.onload = () => {
+          img.classList.add("loaded");
+          const vis = slot.querySelector(".card-visual");
+          if (vis) vis.classList.add("has-photo");
+        };
+        img.onerror = () => {
+          img.classList.remove("loaded");
+          const vis = slot.querySelector(".card-visual");
+          if (vis) vis.classList.remove("has-photo");
+        };
+      }
+
+      if (d === 0) attachCardInteractions(slot);
+      stackStage.appendChild(slot);
+
+      // Optional lazy fetch only for bottles without a pre-baked photo
+      if (!hasPhotoEntry(item.id)) {
+        fetchBottleImage(item);
+      }
+    }
+  }
+
+  function advanceStackWithFly(slot, vx, vy, isGravityDrop, dx, dy) {
+    const list = getFiltered();
+    if (!list.length) return;
+
+    // Detach card into independent viewport fly layer so next bottle glides forward immediately
+    const rect = slot.getBoundingClientRect();
+    const clone = slot.cloneNode(true);
+    clone.className = "fly-card";
+    clone.style.left = rect.left + "px";
+    clone.style.top = rect.top + "px";
+    clone.style.width = rect.width + "px";
+    clone.style.height = rect.height + "px";
+    clone.style.transform = `translate3d(0, 0, 0) rotate(${Math.max(-18, Math.min(18, dx * 0.045))}deg)`;
+    clone.style.opacity = "1";
+    clone.style.transition = "none";
+    flyLayer.appendChild(clone);
+
+    // Advance index immediately with ZERO lockout
+    state.stackIndex = (state.stackIndex + 1) % list.length;
+    state.topFlipped = false;
+
+    // Calculate offscreen target along exact angle or gravity drop
+    let tx, ty, rot;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    if (isGravityDrop) {
+      tx = vx * 240 + dx * 0.8;
+      ty = vh + rect.height * 0.9;
+      rot = Math.max(-22, Math.min(22, dx * 0.08 + vx * 12));
+    } else {
+      const mag = Math.hypot(vx, vy) || 1;
+      const dist = Math.max(vw, vh) * 1.15;
+      tx = (vx / mag) * dist;
+      ty = (vy / mag) * dist;
+      rot = Math.max(-28, Math.min(28, (vx / mag) * 20));
+    }
+
+    requestAnimationFrame(() => {
+      clone.style.transition = isGravityDrop
+        ? "transform 380ms cubic-bezier(0.32, 0.04, 0.65, 1), opacity 340ms ease"
+        : "transform 320ms cubic-bezier(0.22, 0.85, 0.32, 1), opacity 300ms ease";
+      clone.style.transform = `translate3d(${tx}px, ${ty}px, 0) rotate(${rot}deg)`;
+      clone.style.opacity = "0.25";
+    });
+    setTimeout(() => {
+      if (clone.parentNode) clone.parentNode.removeChild(clone);
+    }, 420);
+
+    // Re-render stack immediately with smooth 140ms glide forward for remaining cards
+    renderStack();
+    const newTop = stackStage.querySelector('.card-slot[data-depth="0"]');
+    if (newTop) {
+      newTop.style.transform = "translate3d(0, 12px, 0) scale(0.955)";
+      newTop.style.opacity = "0.82";
+      requestAnimationFrame(() => {
+        newTop.classList.add("gliding");
+        newTop.style.transform = "translate3d(0, 0, 0) scale(1)";
+        newTop.style.opacity = "1";
+        setTimeout(() => newTop.classList.remove("gliding"), 150);
+      });
+    }
+  }
+
+  let flipBusy = false;
+  function flipTopCard() {
+    if (flipBusy) return;
+    const flipper = stackStage.querySelector('.card-slot[data-depth="0"] .card-flipper');
+    if (!flipper) return;
+    const faceA = flipper.querySelector(".card-face-a");
+    const faceB = flipper.querySelector(".card-face-b");
+    if (!faceA || !faceB) return;
+
+    flipBusy = true;
+    const nextShowing = flipper.dataset.showing === "front" ? "back" : "front";
+    state.topFlipped = nextShowing === "back";
+
+    // Always play the EXACT same forward left-edge hinge & slide-right transition
+    flipper.classList.remove("no-transition");
+    void flipper.offsetWidth;
+    flipper.classList.add("flipped");
+
+    let settled = false;
+    const finishSwap = () => {
+      if (settled) return;
+      settled = true;
+      // Silently swap face A & B contents while resetting flipper with zero transition
+      flipper.classList.add("no-transition");
+      flipper.classList.remove("flipped");
+      const tmpHTML = faceA.innerHTML;
+      faceA.innerHTML = faceB.innerHTML;
+      faceB.innerHTML = tmpHTML;
+      flipper.dataset.showing = nextShowing;
+
+      // Re-attach error fallback handler to swapped photo img if present
+      const img = flipper.querySelector(".card-photo");
+      if (img && img.getAttribute("src")) {
+        img.onerror = () => {
+          img.classList.remove("loaded");
+          const vis = flipper.querySelector(".card-visual");
+          if (vis) vis.classList.remove("has-photo");
+        };
+      }
+
+      void flipper.offsetWidth;
+      flipper.classList.remove("no-transition");
+      flipBusy = false;
+    };
+
+    const onEnd = e => {
+      if (e.propertyName === "transform") {
+        flipper.removeEventListener("transitionend", onEnd);
+        finishSwap();
+      }
+    };
+    flipper.addEventListener("transitionend", onEnd);
+    setTimeout(finishSwap, 650);
+  }
+
+  function attachCardInteractions(slot) {
+    slot.addEventListener("pointerdown", e => {
+      if (e.button !== undefined && e.button !== 0) return;
+      if (state.toolbarOpen) {
+        setToolbarOpen(false);
+      }
+      slot.setPointerCapture(e.pointerId);
+      slot.classList.remove("snap-back", "gliding");
+      activeDrag = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        startTime: performance.now(),
+        lastTime: performance.now(),
+        vx: 0,
+        vy: 0,
+        dx: 0,
+        dy: 0
+      };
+    });
+
+    slot.addEventListener("pointermove", e => {
+      if (!activeDrag || activeDrag.pointerId !== e.pointerId) return;
+      const now = performance.now();
+      const dt = Math.max(8, now - activeDrag.lastTime);
+      const dx = e.clientX - activeDrag.startX;
+      const dy = e.clientY - activeDrag.startY;
+      activeDrag.vx = (e.clientX - activeDrag.lastX) / dt;
+      activeDrag.vy = (e.clientY - activeDrag.lastY) / dt;
+      activeDrag.lastX = e.clientX;
+      activeDrag.lastY = e.clientY;
+      activeDrag.lastTime = now;
+      activeDrag.dx = dx;
+      activeDrag.dy = dy;
+
+      const rot = Math.max(-18, Math.min(18, dx * 0.045));
+      slot.style.transform = `translate3d(${dx}px, ${dy}px, 0) rotate(${rot}deg)`;
+    });
+
+    function onEnd(e) {
+      if (!activeDrag || activeDrag.pointerId !== e.pointerId) return;
+      const d = activeDrag;
+      activeDrag = null;
+      try { slot.releasePointerCapture(e.pointerId); } catch (err) {}
+
+      const dist = Math.hypot(d.dx, d.dy);
+      const speed = Math.hypot(d.vx, d.vy);
+      const elapsed = performance.now() - d.startTime;
+
+      // Tap -> same-direction spine-flip
+      if (dist < 10 && elapsed < 320) {
+        slot.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+        flipTopCard();
+        return;
+      }
+
+      // Gravity drop: slightly downward drag or gentle downward release
+      const isGravityDrop = (d.dy > 38 && d.dy >= Math.abs(d.dx) * 0.55) || (d.vy > 0.24 && d.dy > 18);
+      if (isGravityDrop) {
+        advanceStackWithFly(slot, d.vx, Math.max(0.4, d.vy), true, d.dx, d.dy);
+        return;
+      }
+
+      // Free 360° flick in any direction
+      if (speed > 0.34 || dist > 92) {
+        const vx = speed > 0.2 ? d.vx : d.dx / 200;
+        const vy = speed > 0.2 ? d.vy : d.dy / 200;
+        advanceStackWithFly(slot, vx, vy, false, d.dx, d.dy);
+        return;
+      }
+
+      // Gentle release snaps back cleanly (~180ms)
+      slot.classList.add("snap-back");
+      slot.style.transform = "translate3d(0, 0, 0) rotate(0deg)";
+      setTimeout(() => slot.classList.remove("snap-back"), 190);
+    }
+
+    slot.addEventListener("pointerup", onEnd);
+    slot.addEventListener("pointercancel", onEnd);
+  }
+
+  // ==================== BROWSE (GRID / LIST) RENDERING ====================
+  const chipRow = document.getElementById("chip-row");
+  const searchInput = document.getElementById("search-input");
+  const searchClear = document.getElementById("search-clear");
+  const stockToggle = document.getElementById("stock-toggle");
+  const resultsCount = document.getElementById("results-count");
+  const browseInner = document.getElementById("browse-inner");
+
+  function buildCategoryChips() {
+    chipRow.innerHTML = "";
+    CATEGORIES.forEach(cat => {
+      const btn = document.createElement("button");
+      btn.className = "cat-chip" + (state.category === cat ? " active" : "");
+      btn.textContent = cat;
+      btn.setAttribute("role", "tab");
+      btn.setAttribute("aria-selected", String(state.category === cat));
+      btn.addEventListener("click", () => {
+        state.category = cat;
+        state.stackIndex = 0;
+        syncFilterUI();
+        renderBrowse();
+      });
+      chipRow.appendChild(btn);
+    });
+  }
+
+  function syncFilterUI() {
+    searchInput.value = state.query;
+    searchClear.classList.toggle("show", state.query.length > 0);
+    stockToggle.classList.toggle("on", state.inStockOnly);
+    stockToggle.setAttribute("aria-pressed", String(state.inStockOnly));
+    chipRow.querySelectorAll(".cat-chip").forEach(btn => {
+      const active = btn.textContent === state.category;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-selected", String(active));
+    });
+  }
+
+  function renderBrowse() {
+    const list = getFiltered();
+    const labelSuffix = state.inStockOnly ? "in stock" : "total";
+    resultsCount.textContent = `${list.length} ${labelSuffix}`;
+
+    if (!list.length) {
+      browseInner.innerHTML = `<div class="browse-empty">No bottles match your filter.</div>`;
+      return;
+    }
+
+    if (state.mode === "grid") {
+      const grid = document.createElement("div");
+      grid.className = "grid-container";
+      const frag = document.createDocumentFragment();
+      list.forEach((item, idx) => {
+        const pal = getItemPalette(item);
+        const bgStyle = state.theme === "dark" ? pal.bgDark : pal.bgLight;
+        const cached = getPhotoUrl(item.id);
+        const sold = item.rem === 0;
+        const card = document.createElement("button");
+        card.className = "grid-card";
+        card.innerHTML = `
+          <div class="grid-card-visual" style="background:${bgStyle}">
+            ${cached ? `<div class="thumb-photo-box"><img referrerpolicy="no-referrer" src="${escapeXML(cached)}" alt="" loading="lazy"></div>` : makeBottleSVG(item)}
+          </div>
+          <div class="grid-card-body">
+            <div class="grid-card-name">${escapeXML(item.name)}</div>
+            <div class="grid-card-foot">
+              <span class="grid-price">${formatPrice(item.price)}</span>
+              <span class="grid-rem${sold ? " sold" : ""}">${sold ? "Sold Out" : item.rem + " left"}</span>
+            </div>
+          </div>
+        `;
+        const gImg = card.querySelector("img");
+        if (gImg) {
+          gImg.addEventListener("error", () => {
+            const vis = card.querySelector(".grid-card-visual");
+            if (vis) vis.innerHTML = makeBottleSVG(item);
+          });
+        }
+        card.addEventListener("click", () => jumpToStackItem(idx));
+        frag.appendChild(card);
+      });
+      grid.appendChild(frag);
+      browseInner.innerHTML = "";
+      browseInner.appendChild(grid);
+    } else {
+      const ul = document.createElement("div");
+      ul.className = "list-container";
+      const frag = document.createDocumentFragment();
+      list.forEach((item, idx) => {
+        const pal = getItemPalette(item);
+        const bgStyle = state.theme === "dark" ? pal.bgDark : pal.bgLight;
+        const cached = getPhotoUrl(item.id);
+        const sold = item.rem === 0;
+        const row = document.createElement("button");
+        row.className = "list-row";
+        row.innerHTML = `
+          <div class="list-thumb${cached ? " has-real-photo" : ""}" style="background:${bgStyle}">
+            ${cached ? `<img referrerpolicy="no-referrer" src="${escapeXML(cached)}" alt="" loading="lazy">` : makeBottleSVG(item)}
+          </div>
+          <div class="list-info">
+            <div class="list-name">${escapeXML(item.name)}</div>
+            <div class="list-cat">${escapeXML(item.cat)} &middot; #${item.id}</div>
+          </div>
+          <div class="list-right">
+            <div class="list-price">${formatPrice(item.price)}</div>
+            <div class="list-badge${sold ? " sold" : ""}">${sold ? "Sold Out" : item.rem + " left"}</div>
+          </div>
+        `;
+        const lImg = row.querySelector("img");
+        if (lImg) {
+          lImg.addEventListener("error", () => {
+            const th = row.querySelector(".list-thumb");
+            if (th) {
+              th.classList.remove("has-real-photo");
+              th.innerHTML = makeBottleSVG(item);
+            }
+          });
+        }
+        row.addEventListener("click", () => jumpToStackItem(idx));
+        frag.appendChild(row);
+      });
+      ul.appendChild(frag);
+      browseInner.innerHTML = "";
+      browseInner.appendChild(ul);
+    }
+  }
+
+  function jumpToStackItem(filteredIndex) {
+    state.stackIndex = filteredIndex;
+    setMode("stack");
+    setToolbarOpen(false);
+  }
+
+  // ==================== TOOLBAR & MODE SWITCHING ====================
+  const toolbar = document.getElementById("toolbar");
+  const dotToggle = document.getElementById("dot-toggle");
+  const stackView = document.getElementById("stack-view");
+  const browseView = document.getElementById("browse-view");
+  const btnStack = document.getElementById("btn-mode-stack");
+  const btnGrid = document.getElementById("btn-mode-grid");
+  const btnList = document.getElementById("btn-mode-list");
+  const btnSearch = document.getElementById("btn-search");
+  const btnTheme = document.getElementById("btn-theme");
+
+  function setToolbarOpen(open) {
+    state.toolbarOpen = Boolean(open);
+    toolbar.classList.toggle("open", state.toolbarOpen);
+    dotToggle.setAttribute("aria-expanded", String(state.toolbarOpen));
+  }
+
+  function setMode(mode) {
+    state.mode = mode;
+    if (mode === "grid" || mode === "list") state.lastBrowseMode = mode;
+
+    btnStack.classList.toggle("active", mode === "stack");
+    btnGrid.classList.toggle("active", mode === "grid");
+    btnList.classList.toggle("active", mode === "list");
+
+    if (mode === "stack") {
+      browseView.classList.remove("active");
+      stackView.classList.add("active");
+      renderStack();
+    } else {
+      stackView.classList.remove("active");
+      browseView.classList.add("active");
+      syncFilterUI();
+      renderBrowse();
+    }
+  }
+
+  dotToggle.addEventListener("click", () => setToolbarOpen(!state.toolbarOpen));
+
+  btnStack.addEventListener("click", () => {
+    setMode("stack");
+    setToolbarOpen(false);
+  });
+  btnGrid.addEventListener("click", () => {
+    setMode("grid");
+  });
+  btnList.addEventListener("click", () => {
+    setMode("list");
+  });
+  btnSearch.addEventListener("click", () => {
+    if (state.mode === "stack") {
+      setMode(state.lastBrowseMode || "grid");
+    }
+    setTimeout(() => searchInput.focus(), 80);
+  });
+  btnTheme.addEventListener("click", () => {
+    applyTheme(state.theme === "dark" ? "light" : "dark");
+    if (state.mode === "stack") renderStack();
+    else renderBrowse();
+    showToast(state.theme === "dark" ? "Dark mode" : "Light mode");
+  });
+
+  // Search & stock filter listeners
+  searchInput.addEventListener("input", () => {
+    state.query = searchInput.value;
+    state.stackIndex = 0;
+    searchClear.classList.toggle("show", state.query.length > 0);
+    renderBrowse();
+  });
+  searchClear.addEventListener("click", () => {
+    state.query = "";
+    state.stackIndex = 0;
+    syncFilterUI();
+    renderBrowse();
+    searchInput.focus();
+  });
+  stockToggle.addEventListener("click", () => {
+    state.inStockOnly = !state.inStockOnly;
+    state.stackIndex = 0;
+    lsSet("hs_instock", state.inStockOnly ? "1" : "0");
+    syncFilterUI();
+    renderBrowse();
+    showToast(state.inStockOnly ? "Showing in stock only" : "Including sold out (291)");
+  });
+
+  // Keyboard shortcuts for desktop convenience
+  window.addEventListener("keydown", e => {
+    if (document.activeElement === searchInput) {
+      if (e.key === "Escape") {
+        searchInput.blur();
+      }
+      return;
+    }
+    if (e.key === "Escape" && state.toolbarOpen) {
+      setToolbarOpen(false);
+      return;
+    }
+    if (state.mode === "stack") {
+      const top = stackStage.querySelector('.card-slot[data-depth="0"]');
+      if (!top) return;
+      if (e.key === "ArrowRight") advanceStackWithFly(top, 0.9, -0.08, false, 60, -8);
+      else if (e.key === "ArrowLeft") advanceStackWithFly(top, -0.9, -0.08, false, -60, -8);
+      else if (e.key === "ArrowDown") advanceStackWithFly(top, 0, 0.8, true, 0, 60);
+      else if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        flipTopCard();
+      }
+    }
+  });
+
+  // Toast helper
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
+  }
+
+  // Init
+  applyTheme(state.theme);
+  buildCategoryChips();
+  syncFilterUI();
+  renderStack();
+})();
+</script>
+</body>
+</html>
