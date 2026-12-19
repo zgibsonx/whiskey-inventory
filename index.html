@@ -151,6 +151,29 @@
   .card-slot.gliding {
     transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
   }
+  @keyframes cardDealIn {
+    0% {
+      transform: translate3d(var(--deal-x, 0px), var(--deal-y, -92px), 0) scale(0.92) rotate(var(--deal-rot, -6deg));
+      opacity: 0;
+    }
+    70% {
+      opacity: var(--final-op, 1);
+    }
+    100% {
+      transform: translate3d(0, var(--final-y, 0px), 0) scale(var(--final-scale, 1)) rotate(0deg);
+      opacity: var(--final-op, 1);
+    }
+  }
+  .card-slot.deal-in {
+    animation: cardDealIn 360ms cubic-bezier(0.2, 0.9, 0.28, 1.08) both;
+    animation-delay: var(--deal-delay, 0ms);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card-slot.deal-in {
+      animation: none !important;
+    }
+  }
+
   .card-slot.snap-back {
     transition: transform 180ms cubic-bezier(0.2, 1.18, 0.35, 1), opacity 180ms ease;
   }
@@ -295,6 +318,67 @@
     height: 100%;
     display: block;
     filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.32));
+  }
+
+  .card-row-pill {
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    font-variant-numeric: tabular-nums;
+    background: rgba(11, 13, 12, 0.54);
+    color: rgba(243, 245, 243, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    pointer-events: none;
+  }
+  [data-theme="light"] .card-row-pill {
+    background: rgba(255, 255, 255, 0.82);
+    color: #121714;
+    border-color: rgba(15, 23, 18, 0.12);
+  }
+  .grid-row-pill {
+    position: absolute;
+    top: 7px;
+    left: 7px;
+    z-index: 4;
+    padding: 2px 6px;
+    border-radius: 999px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: rgba(11, 13, 12, 0.62);
+    color: rgba(243, 245, 243, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    pointer-events: none;
+  }
+  [data-theme="light"] .grid-row-pill {
+    background: rgba(255, 255, 255, 0.88);
+    color: #121714;
+    border-color: rgba(15, 23, 18, 0.12);
+  }
+  .list-row-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 6px;
+    border-radius: 999px;
+    font-size: 0.66rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    background: var(--accent-soft);
+    color: var(--accent);
+    margin-right: 5px;
+    vertical-align: middle;
   }
 
   .card-front-scrim {
@@ -1339,8 +1423,50 @@
     category: "All",
     query: "",
     stackIndex: 0,
-    topFlipped: false
+    topFlipped: false,
+    shuffledOrder: []
   };
+
+  function fisherYatesShuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  state.shuffledOrder = fisherYatesShuffle(SPIRITS.map(item => item.id));
+  const shuffledRank = new Map(state.shuffledOrder.map((id, idx) => [id, idx]));
+
+  const prefersReducedMotion = Boolean(
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  );
+  let toolbarIntroTimer = null;
+  let stackIntroTimers = [];
+  let introSeq = 0;
+  let toolbarAutoCollapseAllowed = true;
+
+  function cancelToolbarIntro() {
+    toolbarAutoCollapseAllowed = false;
+    if (toolbarIntroTimer !== null) {
+      clearTimeout(toolbarIntroTimer);
+      toolbarIntroTimer = null;
+    }
+  }
+
+  function cancelStackIntro() {
+    introSeq += 1;
+    if (stackIntroTimers.length) {
+      stackIntroTimers.forEach(t => clearTimeout(t));
+      stackIntroTimers = [];
+    }
+    stackStage.querySelectorAll(".card-slot.deal-in").forEach(el => {
+      el.classList.remove("deal-in");
+    });
+  }
 
   function applyTheme(theme) {
     state.theme = theme === "light" ? "light" : "dark";
@@ -1359,11 +1485,22 @@
       if (state.inStockOnly && item.rem <= 0) return false;
       if (state.category !== "All" && item.cat !== state.category) return false;
       if (q) {
+        const rowMatch = q.match(/^#?(\d+)$/);
+        if (rowMatch) {
+          return item.id === Number(rowMatch[1]);
+        }
         const hay = (item.name + " " + item.cat + " #" + item.id).toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
+  }
+
+  // Stack view uses freshly shuffled order on every visit; Grid & List stay strictly numerical (#1-#291)
+  function getStackFiltered() {
+    const base = getFiltered();
+    if (base.length <= 1) return base;
+    return base.slice().sort((a, b) => (shuffledRank.get(a.id) ?? 0) - (shuffledRank.get(b.id) ?? 0));
   }
 
   // ==================== IMAGE LOOKUP (WIKIMEDIA + OPEN FOOD FACTS) ====================
@@ -1493,6 +1630,7 @@
 
     return `
       <div class="face-front-inner">
+        <span class="card-row-pill">#${item.id}</span>
         <div class="card-visual${cachedUrl ? " has-photo" : ""}" style="background:${bgStyle}">
           <div class="card-visual-bg" style="background:${bgStyle}"></div>
           ${photoHTML}
@@ -1531,8 +1669,8 @@
     `;
   }
 
-  function renderStack() {
-    const list = getFiltered();
+  function renderStack(animateDeal) {
+    const list = getStackFiltered();
     stackStage.innerHTML = "";
     state.topFlipped = false;
 
@@ -1570,6 +1708,23 @@
       slot.className = "card-slot";
       slot.dataset.depth = String(d);
       slot.dataset.idx = String(idx);
+      slot.dataset.spiritId = String(item.id);
+      if (animateDeal && !prefersReducedMotion) {
+        const dealPresets = [
+          { x: "-10px", y: "-115px", rot: "-5deg", delay: "190ms", fy: "0px", fscale: "1", fop: "1" },
+          { x: "18px", y: "-95px", rot: "6deg", delay: "100ms", fy: "12px", fscale: "0.955", fop: "0.78" },
+          { x: "-16px", y: "-80px", rot: "-7deg", delay: "20ms", fy: "22px", fscale: "0.91", fop: "0.45" }
+        ];
+        const p = dealPresets[d] || dealPresets[0];
+        slot.style.setProperty("--deal-x", p.x);
+        slot.style.setProperty("--deal-y", p.y);
+        slot.style.setProperty("--deal-rot", p.rot);
+        slot.style.setProperty("--deal-delay", p.delay);
+        slot.style.setProperty("--final-y", p.fy);
+        slot.style.setProperty("--final-scale", p.fscale);
+        slot.style.setProperty("--final-op", p.fop);
+        slot.classList.add("deal-in");
+      }
       slot.innerHTML = buildCardMarkup(item);
 
       // Hook pre-baked / cached photo onload & graceful silhouette fallback
@@ -1598,7 +1753,8 @@
   }
 
   function advanceStackWithFly(slot, vx, vy, isGravityDrop, dx, dy) {
-    const list = getFiltered();
+    cancelStackIntro();
+    const list = getStackFiltered();
     if (!list.length) return;
 
     // Detach card into independent viewport fly layer so next bottle glides forward immediately
@@ -1661,7 +1817,7 @@
   }
 
   let flipBusy = false;
-  function flipTopCard() {
+  function flipTopCard(onComplete) {
     if (flipBusy) return;
     const flipper = stackStage.querySelector('.card-slot[data-depth="0"] .card-flipper');
     if (!flipper) return;
@@ -1703,6 +1859,7 @@
       void flipper.offsetWidth;
       flipper.classList.remove("no-transition");
       flipBusy = false;
+      if (typeof onComplete === "function") onComplete();
     };
 
     const onEnd = e => {
@@ -1718,7 +1875,9 @@
   function attachCardInteractions(slot) {
     slot.addEventListener("pointerdown", e => {
       if (e.button !== undefined && e.button !== 0) return;
+      cancelStackIntro();
       if (state.toolbarOpen) {
+        cancelToolbarIntro();
         setToolbarOpen(false);
       }
       slot.setPointerCapture(e.pointerId);
@@ -1859,6 +2018,7 @@
         card.className = "grid-card";
         card.innerHTML = `
           <div class="grid-card-visual" style="background:${bgStyle}">
+            <span class="grid-row-pill">#${item.id}</span>
             ${cached ? `<div class="thumb-photo-box"><img referrerpolicy="no-referrer" src="${escapeXML(cached)}" alt="" loading="lazy"></div>` : makeBottleSVG(item)}
           </div>
           <div class="grid-card-body">
@@ -1876,7 +2036,7 @@
             if (vis) vis.innerHTML = makeBottleSVG(item);
           });
         }
-        card.addEventListener("click", () => jumpToStackItem(idx));
+        card.addEventListener("click", () => jumpToStackItem(item.id));
         frag.appendChild(card);
       });
       grid.appendChild(frag);
@@ -1899,7 +2059,7 @@
           </div>
           <div class="list-info">
             <div class="list-name">${escapeXML(item.name)}</div>
-            <div class="list-cat">${escapeXML(item.cat)} &middot; #${item.id}</div>
+            <div class="list-cat"><span class="list-row-pill">#${item.id}</span>${escapeXML(item.cat)}</div>
           </div>
           <div class="list-right">
             <div class="list-price">${formatPrice(item.price)}</div>
@@ -1916,7 +2076,7 @@
             }
           });
         }
-        row.addEventListener("click", () => jumpToStackItem(idx));
+        row.addEventListener("click", () => jumpToStackItem(item.id));
         frag.appendChild(row);
       });
       ul.appendChild(frag);
@@ -1925,8 +2085,12 @@
     }
   }
 
-  function jumpToStackItem(filteredIndex) {
-    state.stackIndex = filteredIndex;
+  function jumpToStackItem(itemId) {
+    cancelStackIntro();
+    cancelToolbarIntro();
+    const stackList = getStackFiltered();
+    const targetIdx = stackList.findIndex(it => it.id === itemId);
+    state.stackIndex = targetIdx >= 0 ? targetIdx : 0;
     setMode("stack");
     setToolbarOpen(false);
   }
@@ -1949,6 +2113,7 @@
   }
 
   function setMode(mode) {
+    cancelStackIntro();
     state.mode = mode;
     if (mode === "grid" || mode === "list") state.lastBrowseMode = mode;
 
@@ -1968,7 +2133,11 @@
     }
   }
 
-  dotToggle.addEventListener("click", () => setToolbarOpen(!state.toolbarOpen));
+  toolbar.addEventListener("pointerdown", () => cancelToolbarIntro());
+  dotToggle.addEventListener("click", () => {
+    cancelToolbarIntro();
+    setToolbarOpen(!state.toolbarOpen);
+  });
 
   btnStack.addEventListener("click", () => {
     setMode("stack");
@@ -2008,11 +2177,16 @@
     searchInput.focus();
   });
   stockToggle.addEventListener("click", () => {
+    const prevList = getStackFiltered();
+    const prevId = prevList[state.stackIndex] ? prevList[state.stackIndex].id : null;
     state.inStockOnly = !state.inStockOnly;
-    state.stackIndex = 0;
+    const nextList = getStackFiltered();
+    const keptIdx = prevId !== null ? nextList.findIndex(it => it.id === prevId) : -1;
+    state.stackIndex = keptIdx >= 0 ? keptIdx : 0;
     lsSet("hs_instock", state.inStockOnly ? "1" : "0");
     syncFilterUI();
-    renderBrowse();
+    if (state.mode === "stack") renderStack();
+    else renderBrowse();
     showToast(state.inStockOnly ? "Showing in stock only" : "Including sold out (291)");
   });
 
@@ -2031,6 +2205,9 @@
     if (state.mode === "stack") {
       const top = stackStage.querySelector('.card-slot[data-depth="0"]');
       if (!top) return;
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === " " || e.key === "Enter") {
+        cancelStackIntro();
+      }
       if (e.key === "ArrowRight") advanceStackWithFly(top, 0.9, -0.08, false, 60, -8);
       else if (e.key === "ArrowLeft") advanceStackWithFly(top, -0.9, -0.08, false, -60, -8);
       else if (e.key === "ArrowDown") advanceStackWithFly(top, 0, 0.8, true, 0, 60);
@@ -2051,11 +2228,46 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
   }
 
-  // Init
+  // Init: toolbar stays expanded through deal-in + BOTH forward flips, collapsing 500ms after returning to bottle face
   applyTheme(state.theme);
   buildCategoryChips();
   syncFilterUI();
-  renderStack();
+  setToolbarOpen(true);
+  renderStack(true);
+
+  if (prefersReducedMotion) {
+    toolbarIntroTimer = setTimeout(() => {
+      if (toolbarAutoCollapseAllowed) setToolbarOpen(false);
+      toolbarIntroTimer = null;
+    }, 1050);
+  } else {
+    const seq = introSeq;
+    stackIntroTimers.push(setTimeout(() => {
+      if (seq !== introSeq) return;
+      stackStage.querySelectorAll(".card-slot.deal-in").forEach(el => {
+        el.classList.remove("deal-in");
+      });
+    }, 620));
+
+    stackIntroTimers.push(setTimeout(() => {
+      if (seq !== introSeq || state.mode !== "stack" || state.topFlipped || activeDrag || flipBusy) return;
+      flipTopCard(() => {
+        if (seq !== introSeq) return;
+        stackIntroTimers.push(setTimeout(() => {
+          if (seq !== introSeq || state.mode !== "stack" || !state.topFlipped || activeDrag || flipBusy) return;
+          flipTopCard(() => {
+            if (seq !== introSeq) return;
+            toolbarIntroTimer = setTimeout(() => {
+              if (toolbarAutoCollapseAllowed && state.mode === "stack") {
+                setToolbarOpen(false);
+              }
+              toolbarIntroTimer = null;
+            }, 500);
+          });
+        }, 500));
+      });
+    }, 700));
+  }
 })();
 </script>
 </body>
