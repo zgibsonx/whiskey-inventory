@@ -112,8 +112,8 @@
 
   .stack-stage {
     position: relative;
-    width: min(86vw, 372px);
-    height: min(74dvh, 560px);
+    width: min(76vw, 326px);
+    height: min(63dvh, 488px);
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 104px);
   }
 
@@ -128,7 +128,7 @@
 
   .card-slot[data-depth="0"] {
     z-index: 30;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
     opacity: 1;
     cursor: grab;
   }
@@ -137,19 +137,29 @@
   }
   .card-slot[data-depth="1"] {
     z-index: 20;
-    transform: translate3d(0, 12px, 0) scale(0.955);
-    opacity: 0.78;
+    transform: translate3d(-22px, 10px, 0) rotate(-6deg) scale(0.96);
+    opacity: 0.94;
     pointer-events: none;
+  }
+  .card-slot[data-depth="1"][data-side="right"] {
+    transform: translate3d(22px, 10px, 0) rotate(6deg) scale(0.96);
   }
   .card-slot[data-depth="2"] {
     z-index: 10;
-    transform: translate3d(0, 22px, 0) scale(0.91);
-    opacity: 0.45;
+    transform: translate3d(22px, 14px, 0) rotate(6deg) scale(0.93);
+    opacity: 0.86;
     pointer-events: none;
+  }
+  .card-slot[data-depth="2"][data-side="left"] {
+    transform: translate3d(-22px, 14px, 0) rotate(-6deg) scale(0.93);
+  }
+  .card-slot[data-depth="1"] .face-front-inner,
+  .card-slot[data-depth="2"] .face-front-inner {
+    border-color: var(--border-strong);
   }
 
   .card-slot.gliding {
-    transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), opacity 140ms ease;
+    transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
   }
   @keyframes cardDealIn {
     0% {
@@ -160,7 +170,7 @@
       opacity: var(--final-op, 1);
     }
     100% {
-      transform: translate3d(0, var(--final-y, 0px), 0) scale(var(--final-scale, 1)) rotate(0deg);
+      transform: translate3d(var(--final-x, 0px), var(--final-y, 0px), 0) rotate(var(--final-rot, 0deg)) scale(var(--final-scale, 1));
       opacity: var(--final-op, 1);
     }
   }
@@ -1423,6 +1433,7 @@
     category: "All",
     query: "",
     stackIndex: 0,
+    depth1Side: Math.random() < 0.5 ? "left" : "right",
     topFlipped: false,
     shuffledOrder: []
   };
@@ -1669,6 +1680,76 @@
     `;
   }
 
+  function nextPeekSide() {
+    return Math.random() < 0.5 ? "left" : "right";
+  }
+
+  function oppositeSide(side) {
+    return side === "left" ? "right" : "left";
+  }
+
+  function createCardSlot(item, idx, d, animateDeal, side) {
+    const slot = document.createElement("div");
+    slot.className = "card-slot";
+    slot.dataset.depth = String(d);
+    if (d === 1 || d === 2) {
+      slot.dataset.side = side === "right" ? "right" : "left";
+    }
+    slot.dataset.idx = String(idx);
+    slot.dataset.spiritId = String(item.id);
+    if (animateDeal && !prefersReducedMotion) {
+      const sign = slot.dataset.side === "right" ? 1 : -1;
+      const dealPresets = [
+        { x: "-10px", y: "-115px", rot: "-5deg", delay: "190ms", fx: "0px", fy: "0px", frot: "0deg", fscale: "1", fop: "1" },
+        { x: `${sign * 48}px`, y: "-95px", rot: `${sign * 14}deg`, delay: "100ms", fx: `${sign * 22}px`, fy: "10px", frot: `${sign * 6}deg`, fscale: "0.96", fop: "0.94" },
+        { x: `${sign * 48}px`, y: "-80px", rot: `${sign * 14}deg`, delay: "20ms", fx: `${sign * 22}px`, fy: "14px", frot: `${sign * 6}deg`, fscale: "0.93", fop: "0.86" }
+      ];
+      const p = dealPresets[d] || dealPresets[0];
+      slot.style.setProperty("--deal-x", p.x);
+      slot.style.setProperty("--deal-y", p.y);
+      slot.style.setProperty("--deal-rot", p.rot);
+      slot.style.setProperty("--deal-delay", p.delay);
+      slot.style.setProperty("--final-x", p.fx);
+      slot.style.setProperty("--final-y", p.fy);
+      slot.style.setProperty("--final-rot", p.frot);
+      slot.style.setProperty("--final-scale", p.fscale);
+      slot.style.setProperty("--final-op", p.fop);
+      slot.classList.add("deal-in");
+    }
+    slot.innerHTML = buildCardMarkup(item);
+
+    // Hook pre-baked / cached photo onload & graceful silhouette fallback
+    const img = slot.querySelector(".card-photo");
+    if (img && img.getAttribute("src")) {
+      img.onload = () => {
+        img.classList.add("loaded");
+        const vis = slot.querySelector(".card-visual");
+        if (vis) vis.classList.add("has-photo");
+      };
+      img.onerror = () => {
+        img.classList.remove("loaded");
+        const vis = slot.querySelector(".card-visual");
+        if (vis) vis.classList.remove("has-photo");
+      };
+    }
+
+    // Optional lazy fetch only for bottles without a pre-baked photo
+    if (!hasPhotoEntry(item.id)) {
+      fetchBottleImage(item);
+    }
+    return slot;
+  }
+
+  function scheduleGlideCleanup(el, ms) {
+    const nextSeq = (Number(el.dataset.glideSeq) || 0) + 1;
+    el.dataset.glideSeq = String(nextSeq);
+    setTimeout(() => {
+      if (el.dataset.glideSeq === String(nextSeq)) {
+        el.classList.remove("gliding");
+      }
+    }, ms);
+  }
+
   function renderStack(animateDeal) {
     const list = getStackFiltered();
     stackStage.innerHTML = "";
@@ -1700,55 +1781,15 @@
       state.stackIndex = 0;
     }
 
+    state.depth1Side = nextPeekSide();
+    const depth2Side = oppositeSide(state.depth1Side);
     const depthCount = Math.min(3, list.length);
     for (let d = depthCount - 1; d >= 0; d--) {
       const idx = (state.stackIndex + d) % list.length;
-      const item = list[idx];
-      const slot = document.createElement("div");
-      slot.className = "card-slot";
-      slot.dataset.depth = String(d);
-      slot.dataset.idx = String(idx);
-      slot.dataset.spiritId = String(item.id);
-      if (animateDeal && !prefersReducedMotion) {
-        const dealPresets = [
-          { x: "-10px", y: "-115px", rot: "-5deg", delay: "190ms", fy: "0px", fscale: "1", fop: "1" },
-          { x: "18px", y: "-95px", rot: "6deg", delay: "100ms", fy: "12px", fscale: "0.955", fop: "0.78" },
-          { x: "-16px", y: "-80px", rot: "-7deg", delay: "20ms", fy: "22px", fscale: "0.91", fop: "0.45" }
-        ];
-        const p = dealPresets[d] || dealPresets[0];
-        slot.style.setProperty("--deal-x", p.x);
-        slot.style.setProperty("--deal-y", p.y);
-        slot.style.setProperty("--deal-rot", p.rot);
-        slot.style.setProperty("--deal-delay", p.delay);
-        slot.style.setProperty("--final-y", p.fy);
-        slot.style.setProperty("--final-scale", p.fscale);
-        slot.style.setProperty("--final-op", p.fop);
-        slot.classList.add("deal-in");
-      }
-      slot.innerHTML = buildCardMarkup(item);
-
-      // Hook pre-baked / cached photo onload & graceful silhouette fallback
-      const img = slot.querySelector(".card-photo");
-      if (img && img.getAttribute("src")) {
-        img.onload = () => {
-          img.classList.add("loaded");
-          const vis = slot.querySelector(".card-visual");
-          if (vis) vis.classList.add("has-photo");
-        };
-        img.onerror = () => {
-          img.classList.remove("loaded");
-          const vis = slot.querySelector(".card-visual");
-          if (vis) vis.classList.remove("has-photo");
-        };
-      }
-
+      const side = d === 1 ? state.depth1Side : (d === 2 ? depth2Side : undefined);
+      const slot = createCardSlot(list[idx], idx, d, animateDeal, side);
       if (d === 0) attachCardInteractions(slot);
       stackStage.appendChild(slot);
-
-      // Optional lazy fetch only for bottles without a pre-baked photo
-      if (!hasPhotoEntry(item.id)) {
-        fetchBottleImage(item);
-      }
     }
   }
 
@@ -1801,18 +1842,98 @@
       if (clone.parentNode) clone.parentNode.removeChild(clone);
     }, 420);
 
-    // Re-render stack immediately with smooth 140ms glide forward for remaining cards
-    renderStack();
-    const newTop = stackStage.querySelector('.card-slot[data-depth="0"]');
-    if (newTop) {
-      newTop.style.transform = "translate3d(0, 12px, 0) scale(0.955)";
-      newTop.style.opacity = "0.82";
-      requestAnimationFrame(() => {
-        newTop.classList.add("gliding");
-        newTop.style.transform = "translate3d(0, 0, 0) scale(1)";
-        newTop.style.opacity = "1";
-        setTimeout(() => newTop.classList.remove("gliding"), 150);
-      });
+    // Promote persistent DOM nodes so the browser genuinely interpolates depth 1 -> 0 and 2 -> 1
+    const oldDepth1 = stackStage.querySelector('.card-slot[data-depth="1"]');
+    const oldDepth2 = stackStage.querySelector('.card-slot[data-depth="2"]');
+    if (slot.parentNode) slot.parentNode.removeChild(slot);
+
+    if (list.length === 1 || !oldDepth1) {
+      renderStack();
+      return;
+    }
+
+    // Assign a fresh random peek side for the new depth-1 card; depth-2 takes the opposite side
+    const newDepth1Side = nextPeekSide();
+    const newDepth2Side = oppositeSide(newDepth1Side);
+    state.depth1Side = newDepth1Side;
+
+    // Keep reduced-motion crisp and instant
+    if (prefersReducedMotion) {
+      oldDepth1.dataset.depth = "0";
+      delete oldDepth1.dataset.side;
+      oldDepth1.dataset.idx = String(state.stackIndex);
+      oldDepth1.style.transform = "";
+      oldDepth1.style.opacity = "";
+      attachCardInteractions(oldDepth1);
+      if (oldDepth2) {
+        oldDepth2.dataset.depth = "1";
+        oldDepth2.dataset.side = newDepth1Side;
+        oldDepth2.style.transform = "";
+        oldDepth2.style.opacity = "";
+      }
+      if (list.length >= 3) {
+        const idx2 = (state.stackIndex + 2) % list.length;
+        const enterSlot = createCardSlot(list[idx2], idx2, 2, false, newDepth2Side);
+        stackStage.insertBefore(enterSlot, stackStage.firstChild);
+      } else if (list.length === 2) {
+        const idx1 = (state.stackIndex + 1) % list.length;
+        const enterSlot = createCardSlot(list[idx1], idx1, 1, false, newDepth1Side);
+        stackStage.insertBefore(enterSlot, stackStage.firstChild);
+      }
+      return;
+    }
+
+    // Lock in current depth poses before toggling data-depth/data-side so CSS transitions actually fire
+    oldDepth1.classList.remove("deal-in", "snap-back");
+    oldDepth1.classList.add("gliding");
+    if (oldDepth2) {
+      oldDepth2.classList.remove("deal-in", "snap-back");
+      oldDepth2.classList.add("gliding");
+    }
+
+    // Mount the entering background card below/smaller with opacity 0 on its target side before reflow
+    let enterSlot = null;
+    if (list.length >= 3) {
+      const idx2 = (state.stackIndex + 2) % list.length;
+      enterSlot = createCardSlot(list[idx2], idx2, 2, false, newDepth2Side);
+      const enterSign = newDepth2Side === "right" ? 1 : -1;
+      enterSlot.style.transform = `translate3d(${enterSign * 28}px, 28px, 0) rotate(${enterSign * 8}deg) scale(0.88)`;
+      enterSlot.style.opacity = "0";
+      stackStage.insertBefore(enterSlot, stackStage.firstChild);
+    } else if (list.length === 2) {
+      const idx1 = (state.stackIndex + 1) % list.length;
+      enterSlot = createCardSlot(list[idx1], idx1, 1, false, newDepth1Side);
+      const enterSign = newDepth1Side === "right" ? 1 : -1;
+      enterSlot.style.transform = `translate3d(${enterSign * 28}px, 24px, 0) rotate(${enterSign * 8}deg) scale(0.9)`;
+      enterSlot.style.opacity = "0";
+      stackStage.insertBefore(enterSlot, stackStage.firstChild);
+    }
+
+    // Force style/layout commit so start frames are locked in
+    void stackStage.offsetWidth;
+
+    // Trigger simultaneous smooth promotion: 1 -> 0 (straighten from whichever side it sat on), 2 -> 1 (glide to new random side), entering -> 2
+    oldDepth1.dataset.depth = "0";
+    delete oldDepth1.dataset.side;
+    oldDepth1.dataset.idx = String(state.stackIndex);
+    oldDepth1.style.transform = "";
+    oldDepth1.style.opacity = "";
+    attachCardInteractions(oldDepth1);
+    scheduleGlideCleanup(oldDepth1, 290);
+
+    if (oldDepth2) {
+      oldDepth2.dataset.depth = "1";
+      oldDepth2.dataset.side = newDepth1Side;
+      oldDepth2.style.transform = "";
+      oldDepth2.style.opacity = "";
+      scheduleGlideCleanup(oldDepth2, 290);
+    }
+
+    if (enterSlot) {
+      enterSlot.classList.add("gliding");
+      enterSlot.style.transform = "";
+      enterSlot.style.opacity = "";
+      scheduleGlideCleanup(enterSlot, 290);
     }
   }
 
@@ -1873,6 +1994,8 @@
   }
 
   function attachCardInteractions(slot) {
+    if (slot.dataset.bound === "1") return;
+    slot.dataset.bound = "1";
     slot.addEventListener("pointerdown", e => {
       if (e.button !== undefined && e.button !== 0) return;
       cancelStackIntro();
