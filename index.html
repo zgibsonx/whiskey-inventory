@@ -2042,10 +2042,6 @@
     slot.addEventListener("pointerdown", e => {
       if (e.button !== undefined && e.button !== 0) return;
       cancelStackIntro();
-      if (state.toolbarOpen) {
-        cancelToolbarIntro();
-        setToolbarOpen(false);
-      }
       slot.setPointerCapture(e.pointerId);
       slot.classList.remove("snap-back", "gliding");
       activeDrag = {
@@ -2400,19 +2396,14 @@
     toastTimer = setTimeout(() => el.classList.remove("show"), 1300);
   }
 
-  // Init: toolbar stays expanded through deal-in + BOTH forward flips, collapsing 500ms after returning to bottle face
+  // Init: bottom toolbar stays open/expanded by default (no auto-collapse); deal-in + double-flip demo still runs
   applyTheme(state.theme);
   buildCategoryChips();
   syncFilterUI();
   setToolbarOpen(true);
   renderStack(true);
 
-  if (prefersReducedMotion) {
-    toolbarIntroTimer = setTimeout(() => {
-      if (toolbarAutoCollapseAllowed) setToolbarOpen(false);
-      toolbarIntroTimer = null;
-    }, 1050);
-  } else {
+  if (!prefersReducedMotion) {
     const seq = introSeq;
     stackIntroTimers.push(setTimeout(() => {
       if (seq !== introSeq) return;
@@ -2427,15 +2418,7 @@
         if (seq !== introSeq) return;
         stackIntroTimers.push(setTimeout(() => {
           if (seq !== introSeq || state.mode !== "stack" || !state.topFlipped || activeDrag || flipBusy) return;
-          flipTopCard(() => {
-            if (seq !== introSeq) return;
-            toolbarIntroTimer = setTimeout(() => {
-              if (toolbarAutoCollapseAllowed && state.mode === "stack") {
-                setToolbarOpen(false);
-              }
-              toolbarIntroTimer = null;
-            }, 500);
-          });
+          flipTopCard();
         }, 500));
       });
     }, 760));
